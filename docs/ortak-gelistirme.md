@@ -3,6 +3,30 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-01: Refaktör turu 2 (dal `refaktor-2`)
+- Yöneten: Claude Code. Tur 1 main'e birleşti (`1f4ee98`, kullanıcı onayıyla). Bu tur, tur 1'den kalan üç işi kapatır.
+- Claude: çok dosyalı grup aktarımının ekran testi (Codex bulgusu 4). Commit `50842e2`. Bölmeden önce mevcut davranışı kilitler.
+
+### Görev: agy AktarmaPaneli önizleme bölmesi (agy önerisi 2'nin ikinci yarısı)
+Davranış ve görünüm değişmeyecek. `src/ekranlar/AktarmaPaneli.test.tsx` içindeki bütün testler değiştirilmeden geçmeli. Testleri Claude koşar.
+1. Kaynak bölümünü (bir dosyanın başlığı, uyarıları, grup kutusu ve soru listesi) `src/ekranlar/aktarma/KaynakBolumu.tsx` bileşenine ayır.
+2. Önizlemedeki tek soru kartını (aktar kutusu, doğru şık seçimi, şık sabitliği, engeller) `src/ekranlar/aktarma/OnizlemeSoruKarti.tsx` bileşenine ayır.
+3. Dosya bırakma ve yapıştırma alanını `src/ekranlar/aktarma/BirakmaAlani.tsx` bileşenine ayır.
+Kurallar:
+- `aria-label`, `name`, `role` ve görünen metinler birebir aynı kalsın; radyo grubu adları değişmesin.
+- Durum (`kaynaklar`, `gorulen`, kayıt) `AktarmaPaneli.tsx`'te kalsın; alt bileşenler değerleri ve geri çağrıları prop olarak alsın.
+- Yalnız `src/ekranlar/AktarmaPaneli.tsx` ve `src/ekranlar/aktarma/` altındaki yeni dosyalara yaz. Test dosyalarına dokunma.
+- Kabuk komutu çalıştırma, commit yapma, em dash kullanma.
+- Son mesajda dosya dosya ne yaptığını yaz.
+
+### Görev: Codex sınav girdisi üreteci (Codex bulgusu 3)
+1. `sinavGirdisiHazirla` isteğe bağlı bir kitapçık üreteci fabrikası (`UretecFabrikasi`, `src/lib/kitapcik.ts`) alsın ve bunu `kitapciklariDerle`'ye geçirsin. Verilmezse bugünkü güvenli rastgele üreteç kullanılsın; `SinavHazirla.tsx` çağrısı değişmesin.
+2. `src/lib/sinav-girdisi.test.ts`'e deterministik test ekle: `mulberry32` (`src/lib/rastgele.ts`) tabanlı sabit bir fabrikayla aynı form iki kez hazırlansın, kitapçıklar birebir aynı çıksın. Farklı tohumla en az bir kitapçığın soru sırası değişsin.
+Kurallar:
+- Yalnız `src/lib/sinav-girdisi.ts` ve `src/lib/sinav-girdisi.test.ts` dosyalarına dokun. agy aynı anda `src/ekranlar/` altında çalışıyor.
+- Bu çalışma ağacında doğrudan düzenle; klon açma, commit yapma.
+- `npx vitest run src/lib/sinav-girdisi.test.ts` ile doğrula. Son mesajda yapılanı ve test sonucunu yaz; not kasasına yazmaya çalışma.
+
 ## 2026-12-01: Refaktör turu 1 (dal `refaktor-ortak`)
 - Yöneten: Claude Code. Amaç: davranışı değiştirmeden kodu okunur ve bakımı kolay hale getirmek.
 - Adım 1: Codex ve agy kodu bağımsız inceleyip refaktör önerir (salt okuma). Öneriler aşağıya eklenir.
