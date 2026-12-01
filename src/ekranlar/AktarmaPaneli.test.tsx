@@ -122,7 +122,9 @@ describe("AktarmaPaneli", () => {
     await userEvent.click(kaydetDugmesi());
     const girdiler = depo.sorulariTopluKaydet.mock.calls[0][0];
     expect(girdiler.map((g: { kokHtml: string }) => g.kokHtml)).toEqual(["<p>Birinci</p>", "<p>İkinci</p>"]);
-    expect(depo.grupOlustur).toHaveBeenCalledWith(1, "<p>Vaka metni</p>", [100, 101]);
+    // Sorular ve grup tek istekte (Rust'ta tek işlem) yazılır; ayrı grup çağrısı yoktur.
+    expect(depo.sorulariTopluKaydet.mock.calls[0][1]).toEqual([{ ortakHtml: "<p>Vaka metni</p>", indeksler: [0, 1] }]);
+    expect(depo.grupOlustur).not.toHaveBeenCalled();
   });
 
   it("grup kutusu kaldırılırsa sorular ortak metinle tek tek kaydedilir", async () => {
@@ -137,6 +139,7 @@ describe("AktarmaPaneli", () => {
     await userEvent.click(kaydetDugmesi());
     expect(depo.sorulariTopluKaydet.mock.calls[0][0][0].kokHtml).toBe("<p>Vaka</p><p>B</p>");
     expect(depo.grupOlustur).not.toHaveBeenCalled();
+    expect(depo.sorulariTopluKaydet.mock.calls[0][1]).toEqual([]);
   });
 
   it("yapıştırılan metin de ayrıştırılır", async () => {

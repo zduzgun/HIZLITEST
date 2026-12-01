@@ -348,3 +348,26 @@ fn grup_coz_sorulari_serbest_birakir() {
     }
     assert!(matches!(d.grup_coz(grup), Err(DepoHata::Bulunamadi)));
 }
+
+#[test]
+fn toplu_kayit_gruplarla_tek_islem() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let girdiler = vec![soru_girdi(ders.id, "a", 4), soru_girdi(ders.id, "b", 4), soru_girdi(ders.id, "c", 4)];
+    // Geçersiz grup (boş ortak metin) -> sorular da yazılmaz.
+    let kotu = vec![GrupTanimi { ortak_html: "  ".into(), indeksler: vec![0, 1] }];
+    assert!(matches!(d.soru_toplu_kaydet_gruplu(&girdiler, &kotu), Err(DepoHata::GecersizGrup(_))));
+    assert!(d.soru_listele(ders.id, None).unwrap().is_empty(), "grup kurulamazsa hiçbir soru kalmamalı");
+    // Dizin dışı indeks de reddedilir.
+    let tasan = vec![GrupTanimi { ortak_html: "<p>Vaka</p>".into(), indeksler: vec![0, 7] }];
+    assert!(matches!(d.soru_toplu_kaydet_gruplu(&girdiler, &tasan), Err(DepoHata::GecersizGrup(_))));
+    assert!(d.soru_listele(ders.id, None).unwrap().is_empty());
+    // Geçerli: 3 soru, ilk ikisi grupta.
+    let iyi = vec![GrupTanimi { ortak_html: "<p>Vaka</p>".into(), indeksler: vec![1, 0] }];
+    let idler = d.soru_toplu_kaydet_gruplu(&girdiler, &iyi).unwrap();
+    let liste = d.soru_listele(ders.id, None).unwrap();
+    let bul = |id: i64| liste.iter().find(|s| s.id == id).unwrap();
+    assert_eq!((bul(idler[1]).grup_sira, bul(idler[0]).grup_sira), (Some(0), Some(1)));
+    assert_eq!(bul(idler[0]).grup_ortak_html.as_deref(), Some("<p>Vaka</p>"));
+    assert_eq!(bul(idler[2]).grup_id, None);
+}

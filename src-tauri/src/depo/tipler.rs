@@ -52,6 +52,14 @@ pub struct SoruGirdi {
     pub grup_sira: Option<i64>,
 }
 
+/// Toplu kayıtta bir soru grubu: `indeksler` aynı istekteki girdilere göre (grup sırası bu sıradır).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrupTanimi {
+    pub ortak_html: String,
+    pub indeksler: Vec<usize>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvrakSoru {

@@ -22,7 +22,10 @@ export const soruListele = (dersId: number, sikSayisi?: 4 | 5) =>
   cagir<Soru[]>("soru_listele", { dersId, sikSayisi: sikSayisi ?? null });
 export const soruKaydet = (girdi: SoruGirdi) => cagir<number>("soru_kaydet", { girdi });
 export const soruSil = (id: number) => cagir<void>("soru_sil", { id });
-export const sorulariTopluKaydet = (girdiler: SoruGirdi[]) => cagir<number[]>("soru_toplu_kaydet", { girdiler });
+/** Sorular ve (indeksleriyle) grupları tek işlemde yazılır; bir grup kurulamazsa hiçbir soru yazılmaz. */
+export type GrupTanimi = { ortakHtml: string; indeksler: number[] };
+export const sorulariTopluKaydet = (girdiler: SoruGirdi[], gruplar: GrupTanimi[] = []) =>
+  cagir<number[]>("soru_toplu_kaydet", { girdiler, gruplar });
 export const grupOlustur = (dersId: number, ortakHtml: string, soruIdler: number[]) =>
   cagir<number>("grup_olustur", { dersId, ortakHtml, soruIdler });
 export const grupCoz = (grupId: number) => cagir<void>("grup_coz", { grupId });

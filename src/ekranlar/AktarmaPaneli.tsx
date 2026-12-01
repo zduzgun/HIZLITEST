@@ -4,7 +4,7 @@ import ZenginMetin from "../bilesenler/ZenginMetin";
 import { htmliOku, wordDosyasiniOku, type DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
 import { onizdenSoruGirdisi } from "../lib/aktarim/kayda-cevir";
 import { aktarilabilirSoru, dogruSeciminiUygula, type OnizSoru } from "../lib/aktarim/soru-aktarim-onizleme";
-import { grupOlustur, resimPngYap, sorulariTopluKaydet } from "../lib/depo";
+import { resimPngYap, sorulariTopluKaydet, type GrupTanimi } from "../lib/depo";
 import { guvenliHtml, kacisla } from "../lib/guvenli-html";
 import { HARFLER } from "../lib/kitapcik";
 import type { Konu } from "../lib/tipler";
@@ -116,15 +116,18 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
     setHata(null);
     setKaydediliyor(true);
     try {
-      const idler = await sorulariTopluKaydet(plan.map((p) => onizdenSoruGirdisi(p.s, dersId, konuId, p.grup === null)));
-      const gruplar = new Map<string, { html: string; idler: number[] }>();
+      // Gruplar istekteki girdi sırasına göre tanımlanır; sorular ve gruplar Rust'ta tek işlemde yazılır.
+      const gruplar = new Map<string, GrupTanimi>();
       plan.forEach((p, i) => {
         if (!p.grup) return;
-        const g = gruplar.get(p.grup) ?? { html: p.ortakHtml!, idler: [] };
-        g.idler.push(idler[i]);
+        const g = gruplar.get(p.grup) ?? { ortakHtml: p.ortakHtml!, indeksler: [] };
+        g.indeksler.push(i);
         gruplar.set(p.grup, g);
       });
-      for (const g of gruplar.values()) await grupOlustur(dersId, g.html, g.idler);
+      const idler = await sorulariTopluKaydet(
+        plan.map((p) => onizdenSoruGirdisi(p.s, dersId, konuId, p.grup === null)),
+        [...gruplar.values()],
+      );
       onBitti(idler.length);
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));

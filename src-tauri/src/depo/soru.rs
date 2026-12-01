@@ -87,7 +87,7 @@ impl Depo {
     }
 }
 
-fn soru_yaz(tx: &rusqlite::Transaction<'_>, g: &SoruGirdi) -> Sonuc<i64> {
+pub(crate) fn soru_yaz(tx: &rusqlite::Transaction<'_>, g: &SoruGirdi) -> Sonuc<i64> {
     {
         siklari_dogrula(&g.secenekler)?;
         let sik_sayisi = g.secenekler.len() as i64;

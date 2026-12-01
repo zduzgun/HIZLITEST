@@ -56,7 +56,7 @@ describe("depo istemcisi", () => {
     await grupCoz(9);
     await expect(resimPngYap(new Uint8Array([1, 2, 3]))).resolves.toBe("data:image/png;base64,AA");
     expect(cagrilar).toEqual([
-      ["soru_toplu_kaydet", { girdiler: [girdi, girdi] }],
+      ["soru_toplu_kaydet", { girdiler: [girdi, girdi], gruplar: [] }],
       ["grup_olustur", { dersId: 3, ortakHtml: "<p>m</p>", soruIdler: [1, 2] }],
       ["grup_coz", { grupId: 9 }],
       ["resim_png_yap", { veri: [1, 2, 3] }],

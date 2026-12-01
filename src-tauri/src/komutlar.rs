@@ -60,8 +60,8 @@ pub fn soru_kaydet(depo: State<'_, DepoDurumu>, girdi: SoruGirdi) -> Cevap<i64> 
 }
 
 #[tauri::command]
-pub fn soru_toplu_kaydet(depo: State<'_, DepoDurumu>, girdiler: Vec<SoruGirdi>) -> Cevap<Vec<i64>> {
-    ile(&depo, |d| d.soru_toplu_kaydet(&girdiler))
+pub fn soru_toplu_kaydet(depo: State<'_, DepoDurumu>, girdiler: Vec<SoruGirdi>, gruplar: Option<Vec<GrupTanimi>>) -> Cevap<Vec<i64>> {
+    ile(&depo, |d| d.soru_toplu_kaydet_gruplu(&girdiler, &gruplar.unwrap_or_default()))
 }
 
 #[tauri::command]
