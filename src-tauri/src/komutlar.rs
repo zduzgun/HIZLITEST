@@ -60,6 +60,29 @@ pub fn soru_kaydet(depo: State<'_, DepoDurumu>, girdi: SoruGirdi) -> Cevap<i64> 
 }
 
 #[tauri::command]
+pub fn soru_toplu_kaydet(depo: State<'_, DepoDurumu>, girdiler: Vec<SoruGirdi>) -> Cevap<Vec<i64>> {
+    ile(&depo, |d| d.soru_toplu_kaydet(&girdiler))
+}
+
+#[tauri::command]
+pub fn grup_olustur(depo: State<'_, DepoDurumu>, ders_id: i64, ortak_html: String, soru_idler: Vec<i64>) -> Cevap<i64> {
+    ile(&depo, |d| d.grup_olustur(ders_id, &ortak_html, &soru_idler))
+}
+
+#[tauri::command]
+pub fn grup_coz(depo: State<'_, DepoDurumu>, grup_id: i64) -> Cevap<()> {
+    ile(&depo, |d| d.grup_coz(grup_id))
+}
+
+/// Word'deki EMF/WMF resmi PNG data adresine çevirir (ağ yok, Windows GDI).
+#[tauri::command]
+pub async fn resim_png_yap(veri: Vec<u8>) -> Cevap<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::emf::png_data_uri(&veri))
+        .await
+        .map_err(|e| format!("Resim çevrilemedi: {e}"))?
+}
+
+#[tauri::command]
 pub fn soru_sil(depo: State<'_, DepoDurumu>, id: i64) -> Cevap<()> {
     ile(&depo, |d| d.soru_sil(id))
 }

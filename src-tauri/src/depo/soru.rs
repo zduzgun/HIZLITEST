@@ -67,8 +67,29 @@ impl Depo {
     }
 
     pub fn soru_kaydet(&self, g: &SoruGirdi) -> Sonuc<i64> {
-        siklari_dogrula(&g.secenekler)?;
         let tx = self.conn.unchecked_transaction()?;
+        let id = soru_yaz(&tx, g)?;
+        tx.commit()?;
+        Ok(id)
+    }
+
+    /// Hepsi tek işlemde yazılır; biri geçersizse hiçbiri yazılmaz.
+    pub fn soru_toplu_kaydet(&self, girdiler: &[SoruGirdi]) -> Sonuc<Vec<i64>> {
+        let tx = self.conn.unchecked_transaction()?;
+        let idler = girdiler.iter().map(|g| soru_yaz(&tx, g)).collect::<Sonuc<Vec<_>>>()?;
+        tx.commit()?;
+        Ok(idler)
+    }
+
+    pub fn soru_sil(&self, id: i64) -> Sonuc<()> {
+        self.conn.execute("DELETE FROM soru WHERE id = ?1", [id])?;
+        Ok(())
+    }
+}
+
+fn soru_yaz(tx: &rusqlite::Transaction<'_>, g: &SoruGirdi) -> Sonuc<i64> {
+    {
+        siklari_dogrula(&g.secenekler)?;
         let sik_sayisi = g.secenekler.len() as i64;
         let id = match g.id {
             None => {
@@ -99,12 +120,6 @@ impl Depo {
                 (id, sira as i64, &s.html, s.dogru),
             )?;
         }
-        tx.commit()?;
         Ok(id)
-    }
-
-    pub fn soru_sil(&self, id: i64) -> Sonuc<()> {
-        self.conn.execute("DELETE FROM soru WHERE id = ?1", [id])?;
-        Ok(())
     }
 }

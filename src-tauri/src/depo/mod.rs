@@ -1,6 +1,7 @@
 //! SQLite veri katmanı. Ekran veritabanına yalnız bu modülün yöntemleri üzerinden ulaşır.
 mod ayar;
 mod ders;
+mod grup;
 mod sema;
 mod sinav;
 mod soru;
@@ -28,6 +29,8 @@ pub enum DepoHata {
     AyniAd,
     #[error("Kitapçık kaydı tutarsız: {0}")]
     GecersizKitapcik(String),
+    #[error("Grup kurulamadı: {0}")]
+    GecersizGrup(String),
     #[error("Kayıt bulunamadı.")]
     Bulunamadi,
     #[error("Veritabanı hatası: {0}")]

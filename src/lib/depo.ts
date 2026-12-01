@@ -22,6 +22,11 @@ export const soruListele = (dersId: number, sikSayisi?: 4 | 5) =>
   cagir<Soru[]>("soru_listele", { dersId, sikSayisi: sikSayisi ?? null });
 export const soruKaydet = (girdi: SoruGirdi) => cagir<number>("soru_kaydet", { girdi });
 export const soruSil = (id: number) => cagir<void>("soru_sil", { id });
+export const sorulariTopluKaydet = (girdiler: SoruGirdi[]) => cagir<number[]>("soru_toplu_kaydet", { girdiler });
+export const grupOlustur = (dersId: number, ortakHtml: string, soruIdler: number[]) =>
+  cagir<number>("grup_olustur", { dersId, ortakHtml, soruIdler });
+export const grupCoz = (grupId: number) => cagir<void>("grup_coz", { grupId });
+export const resimPngYap = (veri: Uint8Array) => cagir<string>("resim_png_yap", { veri: Array.from(veri) });
 export const sinavKaydet = (girdi: SinavGirdi) => cagir<number>("sinav_kaydet", { girdi });
 export const sinavListele = () => cagir<SinavOzet[]>("sinav_listele");
 export const sinavGetir = (id: number) => cagir<SinavKaydi>("sinav_getir", { id });

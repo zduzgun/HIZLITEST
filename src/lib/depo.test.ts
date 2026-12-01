@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, sinavGetir, soruKaydet, soruListele } from "./depo";
+import { dersEkle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -43,6 +43,24 @@ describe("depo istemcisi", () => {
       throw "Her soruda tam olarak bir doğru şık olmalı.";
     });
     await expect(soruKaydet(girdi)).rejects.toThrowError("Her soruda tam olarak bir doğru şık olmalı.");
+  });
+
+  it("toplu kayıt, grup ve resim komutları", async () => {
+    const cagrilar: [string, unknown][] = [];
+    mockIPC((komut, yuk) => {
+      cagrilar.push([komut, yuk]);
+      return komut === "resim_png_yap" ? "data:image/png;base64,AA" : komut === "soru_toplu_kaydet" ? [1, 2] : 9;
+    });
+    await expect(sorulariTopluKaydet([girdi, girdi])).resolves.toEqual([1, 2]);
+    await expect(grupOlustur(3, "<p>m</p>", [1, 2])).resolves.toBe(9);
+    await grupCoz(9);
+    await expect(resimPngYap(new Uint8Array([1, 2, 3]))).resolves.toBe("data:image/png;base64,AA");
+    expect(cagrilar).toEqual([
+      ["soru_toplu_kaydet", { girdiler: [girdi, girdi] }],
+      ["grup_olustur", { dersId: 3, ortakHtml: "<p>m</p>", soruIdler: [1, 2] }],
+      ["grup_coz", { grupId: 9 }],
+      ["resim_png_yap", { veri: [1, 2, 3] }],
+    ]);
   });
 
   it("diğer komut adları", async () => {

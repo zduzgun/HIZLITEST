@@ -288,3 +288,63 @@ fn sinav_ders_adini_kayit_aninda_saklar() {
     assert_eq!(d.sinav_getir(id).unwrap().ders_ad, "Anatomi");
     assert_eq!(d.sinav_listele().unwrap()[0].ders_ad, "Anatomi");
 }
+
+#[test]
+fn toplu_kayit_hepsi_ya_da_hicbiri() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let mut kotu = soru_girdi(ders.id, "b", 5);
+    kotu.secenekler[1].dogru = true;
+    let girdiler = vec![soru_girdi(ders.id, "a", 5), kotu, soru_girdi(ders.id, "c", 4)];
+    assert!(d.soru_toplu_kaydet(&girdiler).is_err());
+    assert!(d.soru_listele(ders.id, None).unwrap().is_empty(), "hatalı toplu kayıt hiçbir soru bırakmamalı");
+    let idler = d.soru_toplu_kaydet(&[soru_girdi(ders.id, "a", 5), soru_girdi(ders.id, "c", 4)]).unwrap();
+    assert_eq!(idler.len(), 2);
+    assert_eq!(d.soru_listele(ders.id, None).unwrap().len(), 2);
+}
+
+#[test]
+fn grup_olustur_sirayi_ve_ortak_metni_yazar() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let idler = d.soru_toplu_kaydet(&[soru_girdi(ders.id, "a", 5), soru_girdi(ders.id, "b", 5), soru_girdi(ders.id, "c", 5)]).unwrap();
+    let sira = vec![idler[2], idler[0], idler[1]];
+    let grup = d.grup_olustur(ders.id, "<p>Vaka metni</p>", &sira).unwrap();
+    let liste = d.soru_listele(ders.id, None).unwrap();
+    for (beklenen, id) in sira.iter().enumerate() {
+        let s = liste.iter().find(|s| s.id == *id).unwrap();
+        assert_eq!(s.grup_id, Some(grup));
+        assert_eq!(s.grup_sira, Some(beklenen as i64));
+        assert_eq!(s.grup_ortak_html.as_deref(), Some("<p>Vaka metni</p>"));
+    }
+}
+
+#[test]
+fn grup_kurallari() {
+    let d = depo();
+    let a = d.ders_ekle("Anatomi").unwrap();
+    let b = d.ders_ekle("Fizyoloji").unwrap();
+    let sa = d.soru_toplu_kaydet(&[soru_girdi(a.id, "a", 5), soru_girdi(a.id, "b", 5)]).unwrap();
+    let sb = d.soru_kaydet(&soru_girdi(b.id, "x", 5)).unwrap();
+    assert!(matches!(d.grup_olustur(a.id, "<p>m</p>", &[sa[0]]), Err(DepoHata::GecersizGrup(_))), "tek soru");
+    assert!(matches!(d.grup_olustur(a.id, "<p>m</p>", &[sa[0], sb]), Err(DepoHata::GecersizGrup(_))), "başka ders");
+    assert!(matches!(d.grup_olustur(a.id, "<p>m</p>", &[sa[0], sa[0]]), Err(DepoHata::GecersizGrup(_))), "tekrar");
+    assert!(matches!(d.grup_olustur(a.id, "  ", &sa), Err(DepoHata::GecersizGrup(_))), "boş ortak metin");
+    let g1 = d.grup_olustur(a.id, "<p>m</p>", &sa).unwrap();
+    let sc = d.soru_kaydet(&soru_girdi(a.id, "c", 5)).unwrap();
+    assert!(matches!(d.grup_olustur(a.id, "<p>m</p>", &[sa[0], sc]), Err(DepoHata::GecersizGrup(_))), "zaten grupta");
+    let _ = g1;
+}
+
+#[test]
+fn grup_coz_sorulari_serbest_birakir() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let idler = d.soru_toplu_kaydet(&[soru_girdi(ders.id, "a", 5), soru_girdi(ders.id, "b", 5)]).unwrap();
+    let grup = d.grup_olustur(ders.id, "<p>m</p>", &idler).unwrap();
+    d.grup_coz(grup).unwrap();
+    for s in d.soru_listele(ders.id, None).unwrap() {
+        assert_eq!((s.grup_id, s.grup_sira, s.grup_ortak_html), (None, None, None));
+    }
+    assert!(matches!(d.grup_coz(grup), Err(DepoHata::Bulunamadi)));
+}

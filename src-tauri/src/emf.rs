@@ -145,6 +145,13 @@ pub fn emf_png(veri: &[u8], azami_kenar: u32) -> Result<Vec<u8>, EmfHata> {
     }
 }
 
+/// Word aktarma için: EMF/WMF baytlarını `data:image/png;base64,...` adresine çevirir (en uzun kenar 3000).
+pub fn png_data_uri(veri: &[u8]) -> Result<String, String> {
+    use base64::Engine;
+    let png = emf_png(veri, 3000).map_err(|e| e.to_string())?;
+    Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,6 +257,17 @@ mod tests {
         let oran = w as f64 / h as f64;
         assert!((oran - 3.0).abs() < 0.15, "oran {oran:.2} ({w}x{h}), 3 bekleniyordu");
         assert!(piksel.chunks(4).any(|p| p[0] < 50 && p[1] < 50 && p[2] < 50), "koyu dikdörtgen yok");
+    }
+
+    #[test]
+    fn png_data_uri_uretir() {
+        let uri = png_data_uri(&ornek_emf()).unwrap();
+        assert!(uri.starts_with("data:image/png;base64,iVBORw0KGgo"), "{}", &uri[..40.min(uri.len())]);
+    }
+
+    #[test]
+    fn png_data_uri_bozukta_turkce_hata() {
+        assert_eq!(png_data_uri(b"bozuk").unwrap_err(), "Resim EMF ya da WMF olarak okunamadı.");
     }
 
     #[test]
