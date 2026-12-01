@@ -15,6 +15,24 @@ fn sinav_kaydedilir_ve_aynen_geri_okunur() {
 }
 
 #[test]
+fn sinav_gruplu_sorulari_aynen_geri_okur() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let s1 = d.soru_kaydet(&soru_girdi(ders.id, "<p>Birinci soru</p>", 5)).unwrap();
+    let s2 = d.soru_kaydet(&soru_girdi(ders.id, "<p>İkinci soru</p>", 5)).unwrap();
+    let mut girdi = sinav_girdi(&d, ders.id, &[s1, s2]);
+    for (soru, sira) in girdi.sorular.iter_mut().zip([0, 1]) {
+        soru.grup_anahtari = Some("g17".into());
+        soru.grup_sira = Some(sira);
+        soru.grup_ortak_html = Some("<p>Sentetik ortak metin</p>".into());
+    }
+
+    let id = d.sinav_kaydet(&girdi).unwrap();
+    let kayit = d.sinav_getir(id).unwrap();
+    assert_eq!(kayit.girdi.sorular, girdi.sorular);
+}
+
+#[test]
 fn eski_sinav_ders_adini_ve_kitapciklari_okur() {
     let d = depo();
     let ders = d.ders_ekle("Anatomi").unwrap();
