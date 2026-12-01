@@ -27,6 +27,15 @@ Kurallar:
 - Bu çalışma ağacında doğrudan düzenle; klon açma, commit yapma.
 - `npx vitest run src/lib/sinav-girdisi.test.ts` ile doğrula. Son mesajda yapılanı ve test sonucunu yaz; not kasasına yazmaya çalışma.
 
+### Sonuçlar
+- Codex: üreteç parametresi ve deterministik test. Commit `b7143f7`. Bu kez doğrudan çalışma ağacında düzenledi.
+- agy: önizleme üç alt bileşene ayrıldı (`src/ekranlar/aktarma/`); AktarmaPaneli 238 satırdan 157'ye indi. Commit `fb1becc`, Vitest 342 yeşil.
+
+### Görev: tur 2 çapraz inceleme (salt okuma)
+İnceleme ölçütleri ve bulgu biçimi tur 1'deki "Görev: çapraz inceleme" bölümündeki gibidir.
+- **Codex**, agy'nin `fb1becc` commit'ini `git show` ile inceler.
+- **agy**, Codex'in `b7143f7` commit'ini inceler. Fark, Claude'un verdiği diff dosyasındadır.
+
 ## 2026-12-01: Refaktör turu 1 (dal `refaktor-ortak`)
 - Yöneten: Claude Code. Amaç: davranışı değiştirmeden kodu okunur ve bakımı kolay hale getirmek.
 - Adım 1: Codex ve agy kodu bağımsız inceleyip refaktör önerir (salt okuma). Öneriler aşağıya eklenir.
