@@ -42,3 +42,18 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
 - 564 satırlık `depo/testler.rs` konulara göre bölünsün (M).
 
 **agy**: (bekleniyor)
+
+### Yapılanlar
+- Claude: ortak `hataMetni` ve `kullanimEtiketi` yardımcıları (`src/lib/metinler.ts`), 13 tekrar kalktı. Commit `92fdeee`, Vitest 315 yeşil.
+
+### Görev: Codex Rust refaktörü (Adım 2, yalnız `src-tauri/src/`)
+Davranış değişmeyecek. Her maddeden sonra `cargo test --manifest-path src-tauri/Cargo.toml` yeşil olmalı. `dist/` hazır, `npm run build` gerekmez.
+1. Gruplu ve grupsuz toplu soru kaydı aynı işlem yolunu kullansın: grupsuz metot, boş grup listesiyle gruplu metodu çağırsın (`depo/soru.rs`, `depo/grup.rs`).
+2. `sinav_getir` içindeki soru okuması ve kitapçık okuması ayrı özel işlevlere bölünsün (`depo/sinav.rs`). Önce, `ders_ad` alanı boş olan ve birden çok kitapçık içeren eski bir kaydın okunmasını doğrulayan test yazılsın; bu test bölmeden önce de geçmeli.
+3. `lib.rs` içindeki açılış kodu (`kur`, `hata_kutusu`, `baslatma_hatasi_metni` ve testi) yeni `baslatma.rs` modülüne taşınsın; `lib.rs` yalnız `run()` ve komut kaydını tutsun.
+4. `depo/testler.rs` konulara göre bölünsün: ders ve konu, soru ve grup, sınav, yedek. Ortak yardımcılar tek bir yerde kalsın. Test sayısı ve adları aynı kalsın.
+Kurallar:
+- `src-tauri/src/` dışındaki dosyalara dokunma.
+- Commit yapma; Claude doğrulayıp commit eder.
+- Yeni bağımlılık ekleme. Em dash kullanma.
+- İş bitince son mesajda her madde için ne yaptığını ve `cargo test` sonucunu (test sayısıyla) yaz.
