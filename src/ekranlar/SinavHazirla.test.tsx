@@ -133,6 +133,21 @@ describe("SinavHazirla", () => {
     expect(screen.queryByText(/Sınav kaydedildi/)).toBeNull();
   });
 
+  it("üst üste iki ayar okumasında son istek kazanır; eski yanıt varsayılan süreyi kilitlemez", async () => {
+    let ilkCoz: (k: KapakAlanlari) => void = () => {};
+    let ikinciCoz: (k: KapakAlanlari) => void = () => {};
+    depo.ayarGetir
+      .mockImplementationOnce(() => new Promise<KapakAlanlari>((r) => { ilkCoz = r; }))
+      .mockImplementationOnce(() => new Promise<KapakAlanlari>((r) => { ikinciCoz = r; }));
+    const { rerender } = render(<SinavHazirla aktif yenile={0} />);
+    rerender(<SinavHazirla aktif yenile={1} />);
+    await vi.waitFor(() => expect(depo.ayarGetir).toHaveBeenCalledTimes(2));
+    ilkCoz({ ...kapak, sureDakika: 60 });
+    await new Promise((r) => setTimeout(r, 0));
+    ikinciCoz({ ...kapak, sureDakika: 90 });
+    await vi.waitFor(() => expect(screen.getByLabelText("Süre")).toHaveValue(90));
+  });
+
   it("yeniden etkinleşince veriyi yeniler ama seçimi korur", async () => {
     const { rerender } = render(<SinavHazirla aktif yenile={0} />);
     await screen.findByText("Soru 1");

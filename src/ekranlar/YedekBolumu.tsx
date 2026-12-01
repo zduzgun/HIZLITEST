@@ -38,6 +38,8 @@ export default function YedekBolumu({ onGeriYuklendi }: { onGeriYuklendi?: (g: s
   async function geriYuklemeyiBaslat() {
     setIleti(null);
     setHata(null);
+    // Önceki seçimin onay kutusu açık kalırsa "Geri yükle" yeni seçilen değil eski yedeği yükler.
+    setOnay(null);
     const secilen = await open({ multiple: false, directory: false, filters: YEDEK_SUZGECI });
     const yol = Array.isArray(secilen) ? secilen[0] : secilen;
     if (!yol) return;

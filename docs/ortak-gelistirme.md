@@ -92,6 +92,13 @@ Her bulgu şu bilgilerle yazılsın: `dosya:satır`, somut senaryo, önem (kriti
 - **Codex** Claude ve agy'nin işlerini inceler: `92fdeee a0f76e2 7e9f5bc e78c677 f3a8d4f ceb81f5 6342fb0` (`git show` ile).
 - **agy** Codex'in işlerini inceler: `6d7bf89 bfe8349 8363707`. Fark, Claude'un verdiği diff dosyasındadır.
 
+### Çapraz inceleme sonuçları
+**Codex** (Claude ve agy'nin işleri üzerine):
+1. Önemli, `f3a8d4f`: `useRef` değişikliğiyle, üst üste iki ayar okumasında eski yanıt işareti kapatıyordu. Yeni varsayılan süre forma girmiyordu (eski kodda son yanıt kazanıyordu). **Düzeltildi:** etkiye iptal bayrağı eklendi, yalnız güncel isteğin yanıtı uygulanıyor. Regresyon testi önce kırmızıydı (beklenen 90, gelen 60).
+2. Önemli, önceden de vardı: A yedeğinin onayı açıkken bozuk bir B seçilirse "Geri yükle" yine A'yı yüklüyordu. **Düzeltildi:** yeni seçimde önceki onay temizleniyor. Test önce kırmızıydı.
+3. Küçük, ertelendi: `sinavGirdisiHazirla`, kitapçık üretecini parametre almadığı için deterministik sınanamıyor.
+4. Küçük, ertelendi: çok dosyalı grup aktarımının ekran testi yok (saf işlev testi var).
+
 ### Görev: agy aktarma planı refaktörü (Adım 2)
 Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde kuruluyor (satır 102 civarı), grup indeksleri ise `kaydet` içinde ayrıca hesaplanıyor. Bu ikisi tek bir saf işlevde birleşsin. Davranış değişmeyecek.
 1. Önce `src/lib/aktarim/kayit-plani.test.ts` yazılsın. İşlev: `kayitPlaniKur(kaynaklar)`. Her kaynağın biçimi: `{ sorular: OnizSoru[]; secili: boolean[]; grupSakla: Record<string, boolean> }`. Dönüş: `{ satirlar: { soru: OnizSoru; grupsuz: boolean }[]; gruplar: GrupTanimi[] }`. `GrupTanimi` `src/lib/depo.ts` içinde tanımlı. Testler şunları kapsasın:

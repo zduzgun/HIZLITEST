@@ -89,4 +89,18 @@ describe("Ayarlar: yedek", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("dosya bir HIZLITEST yedeği değil");
     expect(depo.geriYukle).not.toHaveBeenCalled();
   });
+
+  it("yeni yedek seçilince önceki onay kapanır; özeti alınamayan yedekle eskisi geri yüklenemez", async () => {
+    diyalog.open.mockResolvedValueOnce("D:\\A.hizlitest").mockResolvedValueOnce("D:\\B.hizlitest");
+    depo.yedekOzeti
+      .mockResolvedValueOnce({ dersSayisi: 1, soruSayisi: 5, sinavSayisi: 0, semaSurumu: 2 })
+      .mockRejectedValueOnce(new Error("Yedek geri yüklenemedi: yedek dosyası hasarlı"));
+    await ciz();
+    await userEvent.click(screen.getByRole("button", { name: "Yedekten geri yükle" }));
+    expect(await screen.findByText(/1 ders, 5 soru/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Yedekten geri yükle" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("yedek dosyası hasarlı");
+    expect(screen.queryAllByRole("button", { name: "Geri yükle" }).length).toBe(0);
+    expect(depo.geriYukle).not.toHaveBeenCalled();
+  });
 });

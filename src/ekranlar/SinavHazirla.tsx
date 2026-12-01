@@ -45,9 +45,12 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
   /** Varsayılan süre yalnız ilk yüklemede forma konur; sonra öğretim üyesinin girdiği süre korunur. */
   const ilkYukleme = useRef(true);
   useEffect(() => {
+    // Yalnız güncel isteğin yanıtı uygulanır; eski yanıt varsayılan süreyi kilitlemesin.
+    let iptal = false;
     void (async () => {
       try {
         const [d, k] = await Promise.all([dersListele(), ayarGetir()]);
+        if (iptal) return;
         setDersler(d);
         setDersId((onceki) => (onceki !== null && d.some((x) => x.id === onceki) ? onceki : d[0]?.id ?? null));
         setVarsayilanKapak(k);
@@ -56,9 +59,12 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
           ilkYukleme.current = false;
         }
       } catch (e) {
-        setHata(hataMetni(e));
+        if (!iptal) setHata(hataMetni(e));
       }
     })();
+    return () => {
+      iptal = true;
+    };
   }, [yenile]);
 
   // Ders ya da şık sayısı değişince seçim sıfırlanır.
