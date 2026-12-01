@@ -41,11 +41,35 @@ pub fn yedek_ozeti(kaynak: &Path) -> Sonuc<YedekOzeti> {
     if surum > SURUM {
         return Err(gecersiz("yedek programın daha yeni bir sürümüyle alınmış; önce programı güncelleyin"));
     }
+    // Açılabilen ama hasarlı dosyayı (yarım kalmış kopya, bozuk sektör) yakalar.
+    let saglam: String = c
+        .pragma_query_value(None, "quick_check", |r| r.get(0))
+        .map_err(|_| gecersiz("yedek dosyası hasarlı"))?;
+    if saglam != "ok" {
+        return Err(gecersiz("yedek dosyası hasarlı"));
+    }
     let say = |tablo: &str| -> Sonuc<i64> {
         c.query_row(&format!("SELECT COUNT(*) FROM {tablo}"), [], |r| r.get(0))
             .map_err(|_| gecersiz("yedek okunamadı"))
     };
     Ok(YedekOzeti { ders_sayisi: say("ders")?, soru_sayisi: say("soru")?, sinav_sayisi: say("sinav")?, sema_surumu: surum })
+}
+
+/// `yaz` önce `hedef`in yanındaki geçici bir dosyaya yazar; ancak başarılı olursa hedefin yerine koyar.
+/// Yazma yarıda kalırsa (dolu ya da çıkarılan USB bellek) önceki hedef dosyası olduğu gibi kalır.
+pub(crate) fn yerine_koy(hedef: &Path, yaz: impl FnOnce(&Path) -> Sonuc<()>) -> Sonuc<()> {
+    let mut ad = hedef.file_name().unwrap_or_default().to_os_string();
+    ad.push(".gecici");
+    let gecici = hedef.with_file_name(ad);
+    let _ = std::fs::remove_file(&gecici);
+    if let Err(e) = yaz(&gecici) {
+        let _ = std::fs::remove_file(&gecici);
+        return Err(e);
+    }
+    std::fs::rename(&gecici, hedef).map_err(|e| {
+        let _ = std::fs::remove_file(&gecici);
+        gecersiz(format!("hedef dosya değiştirilemedi: {e}"))
+    })
 }
 
 impl Depo {
@@ -61,11 +85,7 @@ impl Depo {
     }
 
     fn ham_yedek(&self, hedef: &Path) -> Sonuc<()> {
-        if hedef.exists() {
-            std::fs::remove_file(hedef).map_err(|e| gecersiz(format!("hedef dosya değiştirilemedi: {e}")))?;
-        }
-        self.conn.backup(MAIN_DB, hedef, None::<fn(Progress)>)?;
-        Ok(())
+        yerine_koy(hedef, |yol| Ok(self.conn.backup(MAIN_DB, yol, None::<fn(Progress)>)?))
     }
 
     /// Açılış hatırlatması için: son yedek, soru sayısı ve en eski sorunun zamanı.
@@ -91,9 +111,23 @@ impl Depo {
         let damga: String = self.conn.query_row("SELECT strftime('%Y%m%d-%H%M%S', 'now')", [], |r| r.get(0))?;
         let guvenlik = guvenlik_klasoru.join(format!("once-geri-yukleme-{damga}.hizlitest"));
         self.ham_yedek(&guvenlik)?;
+        if let Err(e) = self.yukle_ve_gocle(kaynak) {
+            // Yedek bu sürüme getirilemedi: mevcut veriyi güvenlik yedeğinden geri koy.
+            return Err(match self.yukle_ve_gocle(&guvenlik) {
+                Ok(()) => gecersiz(format!("yedek bu sürüme dönüştürülemedi, mevcut verileriniz korundu ({e})")),
+                Err(_) => gecersiz(format!(
+                    "yedek dönüştürülemedi ve önceki veriler geri konamadı; önceki verileriniz şu dosyada: {}",
+                    guvenlik.display()
+                )),
+            });
+        }
+        Ok(guvenlik)
+    }
+
+    fn yukle_ve_gocle(&mut self, kaynak: &Path) -> Sonuc<()> {
         self.conn.restore(MAIN_DB, kaynak, None::<fn(Progress)>)?;
         self.conn.pragma_update(None, "foreign_keys", "ON")?;
         goc().to_latest(&mut self.conn)?;
-        Ok(guvenlik)
+        Ok(())
     }
 }

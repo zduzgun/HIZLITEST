@@ -473,6 +473,73 @@ fn eski_sema_yedegi_gocle_acilir() {
 }
 
 #[test]
+fn basarisiz_goc_mevcut_veriyi_geri_getirir() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    d.ders_ekle("Korunan").unwrap();
+    let yedek = k.path().join("goc-olmaz.hizlitest");
+    dosyadaki_depo(k.path(), "baska.db").yedek_al(&yedek).unwrap();
+    // 1. sürüm görünüyor ama 2. göçün ekleyeceği sütun zaten var: göç "duplicate column" ile düşer.
+    rusqlite::Connection::open(&yedek).unwrap().pragma_update(None, "user_version", 1).unwrap();
+    assert!(matches!(d.geri_yukle(&yedek, &k.path().join("g")), Err(DepoHata::GecersizYedek(_))));
+    assert_eq!(d.ders_listele().unwrap()[0].ad, "Korunan");
+    let surum: i64 = d.conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+    assert_eq!(surum, super::sema::SURUM);
+}
+
+#[test]
+fn hasarli_ama_acilabilen_yedek_reddedilir() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    d.ders_ekle("Korunan").unwrap();
+    let yedek = k.path().join("hasarli.hizlitest");
+    d.yedek_al(&yedek).unwrap();
+    // Sayılan tablolara dokunmadan bir dizin sayfasını boz (bozuk USB kopyası gibi).
+    let (sayfa, kok): (i64, i64) = {
+        let c = rusqlite::Connection::open(&yedek).unwrap();
+        let sayfa = c.pragma_query_value(None, "page_size", |r| r.get(0)).unwrap();
+        let kok = c
+            .query_row("SELECT rootpage FROM sqlite_master WHERE name = 'sinav_soru_kaynak'", [], |r| r.get(0))
+            .unwrap();
+        (sayfa, kok)
+    };
+    let mut bayt = std::fs::read(&yedek).unwrap();
+    let bas = ((kok - 1) * sayfa) as usize;
+    bayt[bas..bas + sayfa as usize].fill(0xFF);
+    std::fs::write(&yedek, bayt).unwrap();
+    assert!(matches!(yedek_ozeti(&yedek), Err(DepoHata::GecersizYedek(_))));
+    assert!(matches!(d.geri_yukle(&yedek, &k.path().join("g")), Err(DepoHata::GecersizYedek(_))));
+    assert_eq!(d.ders_listele().unwrap()[0].ad, "Korunan");
+}
+
+#[test]
+fn yazma_yarida_kalirsa_onceki_dosya_korunur() {
+    let k = tempfile::tempdir().unwrap();
+    let hedef = k.path().join("y.hizlitest");
+    std::fs::write(&hedef, "önceki iyi yedek").unwrap();
+    let sonuc = super::yedek::yerine_koy(&hedef, |gecici| {
+        std::fs::write(gecici, "yarım").unwrap();
+        Err(DepoHata::GecersizYedek("disk doldu".into()))
+    });
+    assert!(sonuc.is_err());
+    assert_eq!(std::fs::read_to_string(&hedef).unwrap(), "önceki iyi yedek");
+    assert_eq!(std::fs::read_dir(k.path()).unwrap().count(), 1, "geçici dosya kalmamalı");
+}
+
+#[test]
+fn yedek_var_olan_dosyanin_uzerine_yazilir() {
+    let k = tempfile::tempdir().unwrap();
+    let d = dosyadaki_depo(k.path(), "ana.db");
+    let yedek = k.path().join("y.hizlitest");
+    std::fs::write(&yedek, "eski").unwrap();
+    d.ders_ekle("Yeni").unwrap();
+    d.yedek_al(&yedek).unwrap();
+    assert_eq!(yedek_ozeti(&yedek).unwrap().ders_sayisi, 1);
+    let adlar: Vec<_> = std::fs::read_dir(k.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(adlar.len(), 2, "yalnız ana.db ve yedek: {adlar:?}");
+}
+
+#[test]
 fn son_yedek_zamani_kaydedilir() {
     let k = tempfile::tempdir().unwrap();
     let d = dosyadaki_depo(k.path(), "ana.db");
