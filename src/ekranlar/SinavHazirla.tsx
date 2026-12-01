@@ -22,7 +22,14 @@ function evrakSorusu(s: Soru): EvrakSoru {
   };
 }
 
-export default function SinavHazirla() {
+type Ozellikler = {
+  /** Sekme görünür mü (App tüm ekranları açık tutar). */
+  aktif?: boolean;
+  /** Sekme her etkinleştiğinde artar; veri yeniden okunur, seçim korunur. */
+  yenile?: number;
+};
+
+export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
   const [dersler, setDersler] = useState<Ders[]>([]);
   const [dersId, setDersId] = useState<number | null>(null);
   const [sikSayisi, setSikSayisi] = useState<4 | 5>(5);
@@ -40,34 +47,55 @@ export default function SinavHazirla() {
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [calisiyor, setCalisiyor] = useState(false);
+  /** Kaydedilen sınav: form kilitlenir, PDF'ler yalnız bu kayıttan yeniden yazılır. */
+  const [kaydedilen, setKaydedilen] = useState<SinavGirdi | null>(null);
+  const [kayitSayaci, setKayitSayaci] = useState(0);
 
+  // İlk açılışta ve sekme her etkinleştiğinde dersler ve kapak ayarları okunur; seçili ders korunur.
+  const [ilkYukleme, setIlkYukleme] = useState(true);
   useEffect(() => {
     void (async () => {
       try {
         const [d, k] = await Promise.all([dersListele(), ayarGetir()]);
         setDersler(d);
-        setDersId(d[0]?.id ?? null);
+        setDersId((onceki) => (onceki !== null && d.some((x) => x.id === onceki) ? onceki : d[0]?.id ?? null));
         setVarsayilanKapak(k);
-        setSure(k.sureDakika);
+        if (ilkYukleme) {
+          setSure(k.sureDakika);
+          setIlkYukleme(false);
+        }
       } catch (e) {
         setHata(e instanceof Error ? e.message : String(e));
       }
     })();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yenile]);
 
+  // Ders ya da şık sayısı değişince seçim sıfırlanır.
+  useEffect(() => {
+    setSecili([]);
+  }, [dersId, sikSayisi]);
+
+  // Havuz ders/şık değişince, sekme yeniden açılınca ve sınav kaydedilince okunur; seçim korunur.
   useEffect(() => {
     if (dersId === null) return;
-    setSecili([]);
+    let iptal = false;
     void (async () => {
       try {
         const [k, s] = await Promise.all([konuListele(dersId), soruListele(dersId, sikSayisi)]);
+        if (iptal) return;
         setKonular(k);
         setHavuz(s);
+        const varOlan = new Set(s.map((x) => x.id));
+        setSecili((secim) => secim.filter((id) => varOlan.has(id)));
       } catch (e) {
-        setHata(e instanceof Error ? e.message : String(e));
+        if (!iptal) setHata(e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [dersId, sikSayisi]);
+    return () => {
+      iptal = true;
+    };
+  }, [dersId, sikSayisi, yenile, kayitSayaci]);
 
   const seciliSet = useMemo(() => new Set(secili), [secili]);
   const dersAd = dersler.find((d) => d.id === dersId)?.ad ?? "";
@@ -105,12 +133,9 @@ export default function SinavHazirla() {
         kitapciklar: kitapciklariDerle(sorular, [...HARFLER.slice(0, kitapcikSayisi)]),
       };
       await sinavKaydet(girdi);
-      const sonuc = await evrakPdfleriniKaydet(girdi, dersAd);
-      setBilgi(
-        sonuc === "tamam"
-          ? "Sınav kaydedildi, kitapçıklar ve cevap anahtarı PDF olarak kaydedildi."
-          : "Sınav kaydedildi. PDF kaydı yarıda bırakıldı; Sınavlarım sekmesinden yeniden üretebilirsiniz.",
-      );
+      setKaydedilen(girdi);
+      setKayitSayaci((n) => n + 1);
+      await pdfleriYaz(girdi);
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -118,7 +143,36 @@ export default function SinavHazirla() {
     }
   }
 
-  const olusturulamaz = secili.length === 0 || !sinavAdi.trim() || calisiyor;
+  /** Kaydedilmiş sınavın PDF'lerini yazar; hata sınav kaydını etkilemez. */
+  async function pdfleriYaz(girdi: SinavGirdi) {
+    setHata(null);
+    setBilgi(null);
+    setCalisiyor(true);
+    try {
+      const sonuc = await evrakPdfleriniKaydet(girdi, dersAd);
+      setBilgi(
+        sonuc === "tamam"
+          ? "Sınav kaydedildi, kitapçıklar ve cevap anahtarı PDF olarak kaydedildi."
+          : "Sınav kaydedildi. PDF kaydı yarıda bırakıldı; aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.",
+      );
+    } catch (e) {
+      setHata(
+        `Sınav kaydedildi; PDF yazılamadı: ${e instanceof Error ? e.message : String(e)}. Aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.`,
+      );
+    } finally {
+      setCalisiyor(false);
+    }
+  }
+
+  function yeniSinav() {
+    setKaydedilen(null);
+    setSecili([]);
+    setSinavAdi("");
+    setHata(null);
+    setBilgi(null);
+  }
+
+  const olusturulamaz = kaydedilen !== null || secili.length === 0 || !sinavAdi.trim() || calisiyor;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
@@ -206,6 +260,16 @@ export default function SinavHazirla() {
         <button type="button" disabled={olusturulamaz} onClick={() => void olustur()} className="w-full rounded bg-teal-700 px-4 py-2 font-medium text-white disabled:opacity-40">
           Kitapçıkları oluştur
         </button>
+        {kaydedilen && (
+          <div className="flex flex-col gap-2">
+            <button type="button" disabled={calisiyor} onClick={() => void pdfleriYaz(kaydedilen)} className="rounded border px-4 py-1.5 disabled:opacity-40">
+              PDF'leri tekrar kaydet
+            </button>
+            <button type="button" onClick={yeniSinav} className="rounded border px-4 py-1.5">
+              Yeni sınav hazırla
+            </button>
+          </div>
+        )}
       </aside>
     </div>
   );

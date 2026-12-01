@@ -13,7 +13,7 @@ function kullanimEtiketi(sira: number | null): string | null {
   return sira === 1 ? "Son sınavda kullanıldı" : `${sira} sınav önce kullanıldı`;
 }
 
-export default function Havuz() {
+export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; yenile?: number }) {
   const [dersler, setDersler] = useState<Ders[] | null>(null);
   const [dersId, setDersId] = useState<number | null>(null);
   const [konular, setKonular] = useState<Konu[]>([]);
@@ -34,7 +34,7 @@ export default function Havuz() {
         setDersId((onceki) => onceki ?? d[0]?.id ?? null);
       })
       .catch(hataYakala);
-  }, []);
+  }, [yenileSinyali]);
 
   const yenile = useCallback(async () => {
     if (dersId === null) return;
@@ -49,8 +49,11 @@ export default function Havuz() {
 
   useEffect(() => {
     setKonuSuzgec(null);
+  }, [dersId]);
+
+  useEffect(() => {
     void yenile();
-  }, [yenile]);
+  }, [yenile, yenileSinyali]);
 
   const gorunen = useMemo(() => {
     const aranan = kucukHarf(arama.trim());

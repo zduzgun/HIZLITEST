@@ -90,6 +90,59 @@ describe("SinavHazirla", () => {
     expect(secimKutulari().map((k) => (k as HTMLInputElement).checked)).toEqual([false, false, true]);
   });
 
+  async function hazirlaVeOlustur() {
+    render(<SinavHazirla />);
+    await screen.findByText("Soru 1");
+    for (const k of secimKutulari().slice(0, 2)) await userEvent.click(k);
+    await userEvent.type(screen.getByLabelText("Sınav adı"), "Ara Sınav");
+    await userEvent.click(screen.getByRole("button", { name: "Kitapçıkları oluştur" }));
+  }
+
+  it("PDF yazılamazsa sınavın kaydedildiğini söyler ve ikinci kayda izin vermez", async () => {
+    pdf.pdfOlarakKaydet.mockResolvedValueOnce("C:\\a.pdf").mockRejectedValueOnce(new Error("Dosya açık"));
+    await hazirlaVeOlustur();
+    const ileti = await screen.findByRole("alert");
+    expect(ileti).toHaveTextContent("Sınav kaydedildi");
+    expect(ileti).toHaveTextContent("PDF yazılamadı: Dosya açık");
+    expect(screen.getByRole("button", { name: "Kitapçıkları oluştur" })).toBeDisabled();
+    expect(depo.sinavKaydet).toHaveBeenCalledTimes(1);
+  });
+
+  it("kayıttan sonra PDF'ler aynı sınavdan yeniden kaydedilebilir", async () => {
+    pdf.pdfOlarakKaydet.mockResolvedValueOnce(null);
+    await hazirlaVeOlustur();
+    await screen.findByText(/yarıda bırakıldı/);
+    pdf.pdfOlarakKaydet.mockResolvedValue("C:\\x.pdf");
+    await userEvent.click(screen.getByRole("button", { name: "PDF'leri tekrar kaydet" }));
+    await screen.findByText(/PDF olarak kaydedildi/);
+    expect(depo.sinavKaydet).toHaveBeenCalledTimes(1);
+  });
+
+  it("kayıttan sonra soru listesi yenilenir, Yeni sınav formu sıfırlar", async () => {
+    render(<SinavHazirla />);
+    await screen.findByText("Soru 1");
+    await userEvent.click(secimKutulari()[0]);
+    await userEvent.type(screen.getByLabelText("Sınav adı"), "Ara Sınav");
+    const kayittanOnce = depo.soruListele.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "Kitapçıkları oluştur" }));
+    await screen.findByText(/Sınav kaydedildi/);
+    await vi.waitFor(() => expect(depo.soruListele.mock.calls.length).toBe(kayittanOnce + 1));
+    await userEvent.click(screen.getByRole("button", { name: "Yeni sınav hazırla" }));
+    expect(screen.getByLabelText("Sınav adı")).toHaveValue("");
+    expect(secimKutulari().every((k) => !(k as HTMLInputElement).checked)).toBe(true);
+    expect(screen.queryByText(/Sınav kaydedildi/)).toBeNull();
+  });
+
+  it("yeniden etkinleşince veriyi yeniler ama seçimi korur", async () => {
+    const { rerender } = render(<SinavHazirla aktif yenile={0} />);
+    await screen.findByText("Soru 1");
+    await userEvent.click(secimKutulari()[0]);
+    const onceki = depo.soruListele.mock.calls.length;
+    rerender(<SinavHazirla aktif yenile={1} />);
+    await vi.waitFor(() => expect(depo.soruListele.mock.calls.length).toBe(onceki + 1));
+    expect((secimKutulari()[0] as HTMLInputElement).checked).toBe(true);
+  });
+
   it("oluşturunca sınav kaydedilir ve her kitapçık + anahtar PDF olarak istenir", async () => {
     render(<SinavHazirla />);
     await screen.findByText("Soru 1");

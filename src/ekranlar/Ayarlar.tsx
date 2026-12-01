@@ -5,7 +5,7 @@ import type { KapakAlanlari } from "../lib/tipler";
 
 const satirlar = (metin: string) => metin.split("\n").map((s) => s.trim()).filter(Boolean);
 
-export default function Ayarlar() {
+export default function Ayarlar(_: { aktif?: boolean; yenile?: number }) {
   const [kapak, setKapak] = useState<KapakAlanlari | null>(null);
   const [ust, setUst] = useState("");
   const [yonerge, setYonerge] = useState("");

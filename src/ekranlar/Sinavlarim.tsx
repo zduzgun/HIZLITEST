@@ -4,14 +4,14 @@ import { sinavGetir, sinavListele } from "../lib/depo";
 import { evrakPdfleriniKaydet } from "../lib/evrak";
 import type { SinavOzet } from "../lib/tipler";
 
-export default function Sinavlarim() {
+export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: number }) {
   const [sinavlar, setSinavlar] = useState<SinavOzet[] | null>(null);
   const [ileti, setIleti] = useState<{ id: number; metin: string } | null>(null);
   const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
     sinavListele().then(setSinavlar).catch((e) => setHata(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [yenile]);
 
   async function yenidenUret(id: number) {
     setHata(null);
