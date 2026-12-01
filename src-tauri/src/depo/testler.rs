@@ -480,3 +480,18 @@ fn son_yedek_zamani_kaydedilir() {
     d.yedek_al(&k.path().join("y.hizlitest")).unwrap();
     assert!(d.son_yedek().unwrap().is_some_and(|z| z.len() >= 19));
 }
+
+#[test]
+fn yedek_durumu_hatirlatma_icin() {
+    let k = tempfile::tempdir().unwrap();
+    let d = dosyadaki_depo(k.path(), "ana.db");
+    let bos = d.yedek_durumu().unwrap();
+    assert_eq!((bos.son_yedek, bos.soru_sayisi, bos.en_eski_soru), (None, 0, None));
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    d.soru_kaydet(&soru_girdi(ders.id, "a", 5)).unwrap();
+    d.soru_kaydet(&soru_girdi(ders.id, "b", 5)).unwrap();
+    d.yedek_al(&k.path().join("y.hizlitest")).unwrap();
+    let dolu = d.yedek_durumu().unwrap();
+    assert_eq!(dolu.soru_sayisi, 2);
+    assert!(dolu.son_yedek.is_some() && dolu.en_eski_soru.is_some());
+}

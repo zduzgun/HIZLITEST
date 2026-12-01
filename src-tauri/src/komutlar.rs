@@ -8,6 +8,33 @@ use crate::depo::tipler::*;
 use crate::depo::{Depo, DepoHata};
 
 pub type DepoDurumu = Mutex<Depo>;
+
+/// Veri klasörü (güvenlik yedekleri bunun altındaki `otomatik-yedekler` klasörüne yazılır).
+pub struct VeriKlasoru(pub std::path::PathBuf);
+
+#[tauri::command]
+pub fn yedek_al(depo: State<'_, DepoDurumu>, hedef: String) -> Cevap<()> {
+    ile(&depo, |d| d.yedek_al(std::path::Path::new(&hedef)))
+}
+
+#[tauri::command]
+pub fn yedek_ozeti(kaynak: String) -> Cevap<YedekOzeti> {
+    crate::depo::yedek::yedek_ozeti(std::path::Path::new(&kaynak)).map_err(metin)
+}
+
+#[tauri::command]
+pub fn geri_yukle(depo: State<'_, DepoDurumu>, klasor: State<'_, VeriKlasoru>, kaynak: String) -> Cevap<String> {
+    let mut depo = depo.lock().map_err(|_| "Veritabanı kilitli kaldı; programı yeniden başlatın.".to_string())?;
+    let guvenlik = depo
+        .geri_yukle(std::path::Path::new(&kaynak), &klasor.0.join("otomatik-yedekler"))
+        .map_err(metin)?;
+    Ok(guvenlik.display().to_string())
+}
+
+#[tauri::command]
+pub fn yedek_durumu(depo: State<'_, DepoDurumu>) -> Cevap<YedekDurumu> {
+    ile(&depo, |d| d.yedek_durumu())
+}
 type Cevap<T> = Result<T, String>;
 
 pub fn metin(e: DepoHata) -> String {

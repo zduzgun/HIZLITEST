@@ -43,6 +43,7 @@ pub fn run() {
             let yol = klasor.join(veri_klasoru::VERITABANI);
             let depo = depo::Depo::ac(&yol).map_err(|e| format!("Veritabanı açılamadı ({}): {e}", yol.display()))?;
             app.manage(Mutex::new(depo));
+            app.manage(komutlar::VeriKlasoru(klasor));
             #[cfg(debug_assertions)]
             if deneme_modu(app.handle()) {
                 if let Some(w) = app.get_webview_window("main") {
@@ -52,6 +53,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            komutlar::yedek_al,
+            komutlar::yedek_ozeti,
+            komutlar::geri_yukle,
+            komutlar::yedek_durumu,
             komutlar::ders_listele,
             komutlar::ders_ekle,
             komutlar::konu_listele,

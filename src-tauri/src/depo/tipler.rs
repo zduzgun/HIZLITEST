@@ -62,6 +62,15 @@ pub struct YedekOzeti {
     pub sema_surumu: i64,
 }
 
+/// Açılış hatırlatmasının girdisi (zamanlar SQLite UTC biçiminde).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YedekDurumu {
+    pub son_yedek: Option<String>,
+    pub soru_sayisi: i64,
+    pub en_eski_soru: Option<String>,
+}
+
 /// Toplu kayıtta bir soru grubu: `indeksler` aynı istekteki girdilere göre (grup sırası bu sıradır).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,5 +1,6 @@
 // Tauri komut istemcisi. Komut adları src-tauri/src/komutlar.rs ile birebir aynıdır.
 import { invoke } from "@tauri-apps/api/core";
+import type { YedekDurumu } from "./yedek-hatirlat";
 import type {
   Ders, KapakAlanlari, Konu, SinavGirdi, SinavKaydi, SinavOzet, Soru, SoruGirdi,
 } from "./tipler";
@@ -33,5 +34,11 @@ export const resimPngYap = (veri: Uint8Array) => cagir<string>("resim_png_yap", 
 export const sinavKaydet = (girdi: SinavGirdi) => cagir<number>("sinav_kaydet", { girdi });
 export const sinavListele = () => cagir<SinavOzet[]>("sinav_listele");
 export const sinavGetir = (id: number) => cagir<SinavKaydi>("sinav_getir", { id });
+export type YedekOzeti = { dersSayisi: number; soruSayisi: number; sinavSayisi: number; semaSurumu: number };
+export const yedekAl = (hedef: string) => cagir<void>("yedek_al", { hedef });
+export const yedekOzeti = (kaynak: string) => cagir<YedekOzeti>("yedek_ozeti", { kaynak });
+/** Döndürdüğü yol, geri yüklemeden önce alınan güvenlik yedeğidir. */
+export const geriYukle = (kaynak: string) => cagir<string>("geri_yukle", { kaynak });
+export const yedekDurumu = () => cagir<YedekDurumu>("yedek_durumu");
 export const ayarGetir = () => cagir<KapakAlanlari>("ayar_getir");
 export const ayarKaydet = (kapak: KapakAlanlari) => cagir<void>("ayar_kaydet", { kapak });

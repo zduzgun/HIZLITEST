@@ -5,7 +5,7 @@ use rusqlite::backup::Progress;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, MAIN_DB};
 
 use super::sema::{goc, SURUM};
-use super::tipler::YedekOzeti;
+use super::tipler::{YedekDurumu, YedekOzeti};
 use super::{Depo, DepoHata, Sonuc};
 
 const SON_YEDEK: &str = "son_yedek";
@@ -66,6 +66,13 @@ impl Depo {
         }
         self.conn.backup(MAIN_DB, hedef, None::<fn(Progress)>)?;
         Ok(())
+    }
+
+    /// Açılış hatırlatması için: son yedek, soru sayısı ve en eski sorunun zamanı.
+    pub fn yedek_durumu(&self) -> Sonuc<YedekDurumu> {
+        let (soru_sayisi, en_eski_soru): (i64, Option<String>) =
+            self.conn.query_row("SELECT COUNT(*), MIN(olusturma) FROM soru", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(YedekDurumu { son_yedek: self.son_yedek()?, soru_sayisi, en_eski_soru })
     }
 
     /// Son yedeğin UTC zamanı ("YYYY-MM-DD HH:MM:SS"); hiç yedek alınmadıysa None.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet } from "./depo";
+import { dersEkle, geriYukle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -60,6 +60,24 @@ describe("depo istemcisi", () => {
       ["grup_olustur", { dersId: 3, ortakHtml: "<p>m</p>", soruIdler: [1, 2] }],
       ["grup_coz", { grupId: 9 }],
       ["resim_png_yap", { veri: [1, 2, 3] }],
+    ]);
+  });
+
+  it("yedek komutları", async () => {
+    const cagrilar: [string, unknown][] = [];
+    mockIPC((komut, yuk) => {
+      cagrilar.push([komut, yuk]);
+      return null;
+    });
+    await yedekAl("C:\\y.hizlitest");
+    await yedekOzeti("D:\\y.hizlitest");
+    await geriYukle("D:\\y.hizlitest");
+    await yedekDurumu();
+    expect(cagrilar).toEqual([
+      ["yedek_al", { hedef: "C:\\y.hizlitest" }],
+      ["yedek_ozeti", { kaynak: "D:\\y.hizlitest" }],
+      ["geri_yukle", { kaynak: "D:\\y.hizlitest" }],
+      ["yedek_durumu", {}],
     ]);
   });
 
