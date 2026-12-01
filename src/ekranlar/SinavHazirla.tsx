@@ -3,25 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ayarGetir, dersListele, konuListele, sinavKaydet, soruListele } from "../lib/depo";
 import { evrakPdfleriniKaydet } from "../lib/evrak";
 import { guvenliHtml } from "../lib/guvenli-html";
-import { HARFLER, kitapciklariDerle } from "../lib/kitapcik";
 import { YetersizSoruHatasi, rastgeleDoldur } from "../lib/rastgele-doldur";
-import type { Ders, EvrakSoru, KapakAlanlari, Konu, SinavGirdi, Soru } from "../lib/tipler";
+import { sinavGirdisiHazirla } from "../lib/sinav-girdisi";
+import type { Ders, KapakAlanlari, Konu, SinavGirdi, Soru } from "../lib/tipler";
+import KapakFormu from "./sinav/KapakFormu";
+import RastgeleDoldurFormu from "./sinav/RastgeleDoldurFormu";
 import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 
 const bugun = () => new Date().toISOString().slice(0, 10);
-const turkceTarih = (iso: string) => iso.split("-").reverse().join(".");
-
-function evrakSorusu(s: Soru): EvrakSoru {
-  return {
-    kaynakSoruId: s.id,
-    kokHtml: s.kokHtml,
-    secenekler: s.secenekler,
-    siklariKaristirma: s.siklariKaristirma,
-    grupAnahtari: s.grupId === null ? null : `g${s.grupId}`,
-    grupSira: s.grupSira,
-    grupOrtakHtml: s.grupOrtakHtml,
-  };
-}
 
 type Ozellikler = {
   /** Sekme görünür mü (App tüm ekranları açık tutar). */
@@ -122,17 +111,16 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
     setHata(null);
     setBilgi(null);
     try {
-      const sorular = havuz.filter((s) => seciliSet.has(s.id)).map(evrakSorusu);
-      const girdi: SinavGirdi = {
+      const girdi = sinavGirdisiHazirla({
         dersId,
-        ad: sinavAdi.trim(),
+        sinavAdi,
         tarih,
         sureDakika: sure,
-        kapak: { ...varsayilanKapak, sinavAdi: sinavAdi.trim(), tarih: turkceTarih(tarih), sureDakika: sure },
+        varsayilanKapak,
         sikSayisi,
-        sorular,
-        kitapciklar: kitapciklariDerle(sorular, [...HARFLER.slice(0, kitapcikSayisi)]),
-      };
+        secilenSorular: havuz.filter((s) => seciliSet.has(s.id)),
+        kitapcikSayisi,
+      });
       await sinavKaydet(girdi);
       setKaydedilen(girdi);
       setKayitSayaci((n) => n + 1);
@@ -213,47 +201,27 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
       </section>
 
       <aside className="space-y-4 text-sm">
-        <fieldset className="space-y-2 rounded border p-3">
-          <legend className="px-1 font-semibold">Rastgele doldur</legend>
-          <label className="block">
-            Konu
-            <select aria-label="Rastgele konu" value={rastgeleKonu ?? ""} onChange={(e) => setRastgeleKonu(e.target.value ? Number(e.target.value) : null)} className="ml-2 rounded border px-2 py-1">
-              <option value="">Tüm konular</option>
-              {konular.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            Soru sayısı
-            <input type="number" min={0} aria-label="Rastgele soru sayısı" value={rastgeleAdet} onChange={(e) => setRastgeleAdet(Number(e.target.value))} className="ml-2 w-20 rounded border px-2 py-1" />
-          </label>
-          <label className="block">
-            Son kaç sınavda kullanılanlar hariç
-            <input type="number" min={0} aria-label="Son kaç sınavda kullanılanlar hariç" value={haricSonN} onChange={(e) => setHaricSonN(Number(e.target.value))} className="ml-2 w-16 rounded border px-2 py-1" />
-          </label>
-          <button type="button" onClick={doldur} className="rounded border px-3 py-1">Rastgele doldur</button>
-        </fieldset>
+        <RastgeleDoldurFormu
+          konular={konular}
+          konuId={rastgeleKonu}
+          onKonu={setRastgeleKonu}
+          adet={rastgeleAdet}
+          onAdet={setRastgeleAdet}
+          haricSonN={haricSonN}
+          onHaricSonN={setHaricSonN}
+          onDoldur={doldur}
+        />
 
-        <fieldset className="space-y-2 rounded border p-3">
-          <legend className="px-1 font-semibold">Sınav ve kapak</legend>
-          <label className="block">
-            Sınav adı
-            <input aria-label="Sınav adı" value={sinavAdi} onChange={(e) => setSinavAdi(e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
-          </label>
-          <label className="block">
-            Tarih
-            <input type="date" aria-label="Tarih" value={tarih} onChange={(e) => setTarih(e.target.value)} className="ml-2 rounded border px-2 py-1" />
-          </label>
-          <label className="block">
-            Süre (dakika)
-            <input type="number" min={1} aria-label="Süre" value={sure} onChange={(e) => setSure(Number(e.target.value))} className="ml-2 w-20 rounded border px-2 py-1" />
-          </label>
-          <label className="block">
-            Kitapçık sayısı
-            <select aria-label="Kitapçık sayısı" value={kitapcikSayisi} onChange={(e) => setKitapcikSayisi(Number(e.target.value))} className="ml-2 rounded border px-2 py-1">
-              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} ({HARFLER.slice(0, n).join(", ")})</option>)}
-            </select>
-          </label>
-        </fieldset>
+        <KapakFormu
+          sinavAdi={sinavAdi}
+          onSinavAdi={setSinavAdi}
+          tarih={tarih}
+          onTarih={setTarih}
+          sure={sure}
+          onSure={setSure}
+          kitapcikSayisi={kitapcikSayisi}
+          onKitapcikSayisi={setKitapcikSayisi}
+        />
 
         {hata && <p role="alert" className="text-red-700">{hata}</p>}
         {bilgi && <p className="text-teal-800">{bilgi}</p>}
