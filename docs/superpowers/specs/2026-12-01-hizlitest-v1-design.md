@@ -20,7 +20,7 @@ Neden: MediCalender tek bir fakültenin (Tıp, Dönem I) kurul sistemine göre k
 **Hedefler (v1)**
 
 1. Soru girişi: kök, 4 ya da 5 şık, tek doğru cevap. Kökte resim ve tablo olabilir.
-2. Word'den aktarma (.docx) ve düz metin yapıştırma; ayrıştırılan sorular önizlemede düzeltilip havuza eklenir.
+2. Word'den aktarma (.docx) ve düz metin yapıştırma; ayrıştırılan sorular önizlemede düzeltilip havuza eklenir. Birden çok Word dosyası tek seferde bırakılabilir ("Word havuzu", bkz. 7.7).
 3. Kişisel soru havuzu: ders ve konu etiketiyle, arama ve süzme.
 4. Sınav hazırlama: havuzdan elle seçme ve konu bazında istenen sayıda rastgele doldurma.
 5. Kitapçık üretimi: 1-5 kitapçık (A-E, varsayılan A-D), her kitapçıkta soru sırası ve şık sırası bağımsız karıştırılır.
@@ -149,6 +149,9 @@ Sınav kaydı değişmezdir: soruların o anki içeriği sınava kopyalanır, ki
 - PNG/JPG resimler doğrudan gömülür.
 - EMF/WMF resimler (Word'ün eski vektör biçimi) Rust tarafında Windows'un GDI+ kütüphanesiyle PNG'ye çevrilir. Bu henüz denenmedi; uygulamanın ilk teknik doğrulamasıdır. Çalışmazsa yedek davranış: resmin yerinde uyarı, "resmi PNG olarak yapıştırın" iletisi; aktarma yine çalışır.
 - Eski .doc dosyaları desteklenmez; "Word'de .docx olarak kaydedin" iletisi gösterilir.
+- **Word havuzu (kullanıcı isteği, 01.12.2026):** aktarma ekranına birden çok .docx aynı anda bırakılabilir (sürükle-bırak ya da çoklu dosya seçimi). Her dosya ayrı ayrı otomatik ayrıştırılır; önizleme dosya bazında gruplanır, her sorunun hangi dosyadan geldiği görünür. Bir dosya okunamazsa diğerleri etkilenmez, o dosya için hata gösterilir. Onaylanan sorular seçili ders (ve isteğe bağlı konu) altında havuza eklenir; Word dosyasının kendisi saklanmaz.
+- **Doğru cevap:** belgede cevap anahtarı algılanırsa (MediCalender ayrıştırıcısının desteklediği biçimler) o kullanılır; algılanmazsa doğru cevap varsayılan A olur ve soru önizlemede "anahtar bulunamadı, varsayılan A" uyarısıyla işaretlenir. Hoca önizlemede değiştirebilir.
+- Soru *üretimi* (ders notundan yeni soru yazma) kapsam dışıdır: yapay zekâ ve ağ erişimi gerektirir, ağsız çalışma anti-hedefiyle çelişir. Aktarma yalnız belgede zaten yazılı soruları çıkarır.
 
 ### 7.8 Yedekleme
 
