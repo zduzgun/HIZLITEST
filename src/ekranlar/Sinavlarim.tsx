@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { sinavGetir, sinavListele } from "../lib/depo";
 import { evrakPdfleriniKaydet } from "../lib/evrak";
 import type { SinavOzet } from "../lib/tipler";
+import { hataMetni } from "../lib/metinler";
 
 export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: number }) {
   const [sinavlar, setSinavlar] = useState<SinavOzet[] | null>(null);
@@ -10,7 +11,7 @@ export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: n
   const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
-    sinavListele().then(setSinavlar).catch((e) => setHata(e instanceof Error ? e.message : String(e)));
+    sinavListele().then(setSinavlar).catch((e) => setHata(hataMetni(e)));
   }, [yenile]);
 
   async function yenidenUret(id: number) {
@@ -21,7 +22,7 @@ export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: n
       const sonuc = await evrakPdfleriniKaydet(kayit, kayit.dersAd);
       setIleti({ id, metin: sonuc === "tamam" ? "PDF'ler kaydedildi." : "PDF kaydı yarıda bırakıldı." });
     } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
+      setHata(hataMetni(e));
     }
   }
 

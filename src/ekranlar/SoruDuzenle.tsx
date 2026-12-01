@@ -5,6 +5,7 @@ import { soruKaydet } from "../lib/depo";
 import { HARFLER } from "../lib/kitapcik";
 import { disResimVar } from "../lib/yapistirma";
 import type { Konu, Soru } from "../lib/tipler";
+import { hataMetni } from "../lib/metinler";
 
 type Ozellikler = {
   dersId: number;
@@ -60,7 +61,7 @@ export default function SoruDuzenle({ dersId, konular, soru, onKaydedildi, onIpt
       });
       onKaydedildi(id);
     } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
+      setHata(hataMetni(e));
     } finally {
       setKaydediliyor(false);
     }

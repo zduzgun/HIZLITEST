@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { ayarGetir, ayarKaydet, geriYukle, veriKlasoruYolu, yedekAl, yedekOzeti, type YedekOzeti } from "../lib/depo";
 import type { KapakAlanlari } from "../lib/tipler";
+import { hataMetni } from "../lib/metinler";
 
 const satirlar = (metin: string) => metin.split("\n").map((s) => s.trim()).filter(Boolean);
 const YEDEK_SUZGECI = [{ name: "HIZLITEST yedeği", extensions: ["hizlitest"] }];
-const hataMetni = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 type Ozellikler = {
   aktif?: boolean;
@@ -120,7 +120,7 @@ export default function Ayarlar({ onGeriYuklendi }: Ozellikler) {
         setYonerge(k.yonergeler.join("\n"));
         setSure(k.sureDakika);
       })
-      .catch((e) => setHata(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setHata(hataMetni(e)));
   }, []);
 
   async function kaydet() {
@@ -131,7 +131,7 @@ export default function Ayarlar({ onGeriYuklendi }: Ozellikler) {
       await ayarKaydet({ ...kapak, ustSatirlar: satirlar(ust), yonergeler: satirlar(yonerge), sureDakika: sure });
       setIleti("Kaydedildi.");
     } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
+      setHata(hataMetni(e));
     }
   }
 

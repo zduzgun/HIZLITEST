@@ -25,4 +25,20 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
 - Cevap Türkçe olsun, em dash kullanma, en fazla 600 kelime yaz.
 
 ### Öneriler
-(Codex ve agy önerileri buraya eklenecek.)
+
+**Codex** (salt okuma, `c85aac4` üzerinde):
+1. SinavHazirla'da sınav girdisini hazırlayan saf işlev ile kayıt ve PDF akışını yöneten bir kanca ayrılsın (M). Risk: PDF hatasından sonraki tekrar ikinci bir kayıt açabilir. `SinavHazirla.test.tsx` bunu kapsıyor.
+2. AktarmaPaneli'nde kayıt planı ve grup tanımları tek bir saf işlevle üretilsin (M). Önce iki dosyada aynı aralık varken birinde tek soru seçili kalma testi yazılsın.
+3. Havuz'daki gruplama akışı bir kancaya, ortak metin formu küçük bir bileşene taşınsın (M). Önce ters sırada işaretleme testi yazılsın; grup sırası listedeki sıradır.
+4. Rust'ta gruplu ve grupsuz toplu kayıt aynı işlem yolunda birleşsin (S); grupsuz kayıt, boş grup listesiyle gruplu metodu çağırsın.
+5. `sinav_getir` içindeki soru ve kitapçık okumaları ayrı işlevlere bölünsün (M). Önce `ders_ad` alanı boş, çok kitapçıklı eski kayıt testi yazılsın.
+6. `pdf.ts` içindeki doğrudan `invoke` çağrısı `depo.ts` istemcisine taşınsın (S); hata dönüşümü tekrar etmesin.
+
+**Claude** (bağımsız):
+- Hata metni dönüşümü (`e instanceof Error ? e.message : String(e)`) 6 dosyada 13 kez tekrarlanıyor; ortak `hataMetni` yardımcısına alınsın (S).
+- "Son sınavda kullanıldı / N sınav önce kullanıldı" etiketi Havuz'da ve SinavHazirla'da ayrı ayrı yazılmış; tek yardımcıya alınsın (S).
+- Havuz'daki ders ve konu yönetimi (ekleme, ad değiştirme) ayrı bir bileşene, soru kartı ayrı bir bileşene alınsın (M).
+- `lib.rs` içindeki açılış kodu (kurulum, uyarı kutusu) `baslatma.rs` modülüne taşınsın (S).
+- 564 satırlık `depo/testler.rs` konulara göre bölünsün (M).
+
+**agy**: (bekleniyor)

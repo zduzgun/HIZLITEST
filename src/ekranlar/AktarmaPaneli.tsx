@@ -8,6 +8,7 @@ import { resimPngYap, sorulariTopluKaydet, type GrupTanimi } from "../lib/depo";
 import { guvenliHtml, kacisla } from "../lib/guvenli-html";
 import { HARFLER } from "../lib/kitapcik";
 import type { Konu } from "../lib/tipler";
+import { hataMetni } from "../lib/metinler";
 
 type Ozellikler = {
   dersId: number;
@@ -136,7 +137,7 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
       );
       onBitti(idler.length);
     } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
+      setHata(hataMetni(e));
     } finally {
       setKaydediliyor(false);
     }

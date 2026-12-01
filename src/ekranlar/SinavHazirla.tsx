@@ -6,6 +6,7 @@ import { guvenliHtml } from "../lib/guvenli-html";
 import { HARFLER, kitapciklariDerle } from "../lib/kitapcik";
 import { YetersizSoruHatasi, rastgeleDoldur } from "../lib/rastgele-doldur";
 import type { Ders, EvrakSoru, KapakAlanlari, Konu, SinavGirdi, Soru } from "../lib/tipler";
+import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 
 const bugun = () => new Date().toISOString().slice(0, 10);
 const turkceTarih = (iso: string) => iso.split("-").reverse().join(".");
@@ -65,7 +66,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
           setIlkYukleme(false);
         }
       } catch (e) {
-        setHata(e instanceof Error ? e.message : String(e));
+        setHata(hataMetni(e));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +90,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
         const varOlan = new Set(s.map((x) => x.id));
         setSecili((secim) => secim.filter((id) => varOlan.has(id)));
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : String(e));
+        if (!iptal) setHata(hataMetni(e));
       }
     })();
     return () => {
@@ -111,7 +112,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
       setSecili(rastgeleDoldur(havuz, secili, [{ konuId: rastgeleKonu, adet: rastgeleAdet }], { haricSonN }));
     } catch (e) {
       if (e instanceof YetersizSoruHatasi) setHata(`${konuAdi(e.konuId)}: ${e.message}`);
-      else setHata(e instanceof Error ? e.message : String(e));
+      else setHata(hataMetni(e));
     }
   }
 
@@ -137,7 +138,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
       setKayitSayaci((n) => n + 1);
       await pdfleriYaz(girdi);
     } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
+      setHata(hataMetni(e));
     } finally {
       setCalisiyor(false);
     }
@@ -157,7 +158,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
       );
     } catch (e) {
       setHata(
-        `Sınav kaydedildi; PDF yazılamadı: ${e instanceof Error ? e.message : String(e)}. Aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.`,
+        `Sınav kaydedildi; PDF yazılamadı: ${hataMetni(e)}. Aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.`,
       );
     } finally {
       setCalisiyor(false);
@@ -202,7 +203,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
               <div className="min-w-0 flex-1">
                 <div className="text-xs text-slate-500">
                   {konuAdi(s.konuId)}
-                  {s.sonKullanimSirasi !== null && <span className="ml-2 text-amber-700">{s.sonKullanimSirasi === 1 ? "Son sınavda kullanıldı" : `${s.sonKullanimSirasi} sınav önce kullanıldı`}</span>}
+                  {kullanimEtiketi(s.sonKullanimSirasi) && <span className="ml-2 text-amber-700">{kullanimEtiketi(s.sonKullanimSirasi)}</span>}
                 </div>
                 <div dangerouslySetInnerHTML={{ __html: guvenliHtml(s.kokHtml) }} />
               </div>

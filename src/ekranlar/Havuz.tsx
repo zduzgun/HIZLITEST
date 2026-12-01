@@ -9,14 +9,10 @@ import AktarmaPaneli from "./AktarmaPaneli";
 import { guvenliHtml } from "../lib/guvenli-html";
 import type { Ders, Konu, Soru } from "../lib/tipler";
 import SoruDuzenle, { bosMu } from "./SoruDuzenle";
+import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 
 const kucukHarf = (s: string) => s.toLocaleLowerCase("tr");
 const duzMetin = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-
-function kullanimEtiketi(sira: number | null): string | null {
-  if (sira === null) return null;
-  return sira === 1 ? "Son sınavda kullanıldı" : `${sira} sınav önce kullanıldı`;
-}
 
 export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; yenile?: number }) {
   const [dersler, setDersler] = useState<Ders[] | null>(null);
@@ -38,7 +34,7 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
   const [grupSecim, setGrupSecim] = useState<number[]>([]);
   const [grupMetni, setGrupMetni] = useState("");
 
-  const hataYakala = (e: unknown) => setHata(e instanceof Error ? e.message : String(e));
+  const hataYakala = (e: unknown) => setHata(hataMetni(e));
 
   useEffect(() => {
     dersListele()
