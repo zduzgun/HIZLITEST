@@ -1,0 +1,42 @@
+# HIZLITEST kurulum ve kullanım notları
+
+HIZLITEST, kendi dersiniz için çoktan seçmeli sınav hazırlamanızı sağlar: soruları yazar ya da Word dosyalarından aktarırsınız, havuzda biriktirirsiniz, soru ve şık sırası karıştırılmış A-E kitapçıklarını ve cevap anahtarını PDF olarak alırsınız. İnternet ve hesap gerekmez; bütün veriler kendi bilgisayarınızda kalır.
+
+## İki seçenek
+
+**1. Kurulum dosyası** (`HIZLITEST_<sürüm>_x64-setup.exe`)
+
+- Dosyayı çift tıklayın. Yönetici izni istemez; program yalnız sizin kullanıcı hesabınıza kurulur.
+- Başlat menüsünde "HIZLITEST" olarak görünür.
+- Verileriniz `%APPDATA%\HIZLITEST` klasöründe durur.
+- Kaldırmak için: Ayarlar > Uygulamalar > HIZLITEST > Kaldır. Verileriniz silinmez; tamamen silmek isterseniz yukarıdaki klasörü elle silin.
+
+**2. Taşınabilir sürüm** (`HIZLITEST-tasinabilir-<sürüm>.zip`)
+
+- Kurulum gerektirmez. Zip'i bir klasöre ya da USB belleğe açın, `HIZLITEST.exe` dosyasını çalıştırın.
+- Yanındaki `tasinabilir.txt` dosyası sayesinde verileriniz aynı klasördeki `HIZLITEST-veri` klasöründe durur; klasörü taşıdığınızda verileriniz de taşınır.
+- Kurumsal bilgisayarda kurulan programlar engelleniyorsa bu sürümü kullanın.
+
+## "Windows bilgisayarınızı korudu" uyarısı
+
+Program henüz dijital olarak imzalanmadığı için Windows ilk açılışta bu uyarıyı verebilir:
+
+1. Uyarı penceresinde **Ek bilgi**'ye tıklayın.
+2. **Yine de çalıştır** düğmesine basın.
+
+Bu uyarı bir kez çıkar. Dosyayı yalnız size iletilen güvenilir kaynaktan aldıysanız çalıştırın.
+
+## Yedekleme
+
+Sorularınız yalnız sizin bilgisayarınızda durduğu için düzenli yedek almanız önemlidir.
+
+- **Ayarlar > Yedekle**: havuz ve kayıtlı sınavlar tek bir `.hizlitest` dosyasına kaydedilir. Bu dosyayı USB belleğe ya da güvendiğiniz başka bir yere koyun.
+- **Ayarlar > Yedekten geri yükle**: yeni bilgisayarda yedek dosyasını seçin. Program önce yedeğin içeriğini (ders, soru, sınav sayısı) gösterir. Onaylarsanız mevcut verileriniz değiştirilir; değiştirmeden önce mevcut verilerin otomatik bir yedeği `otomatik-yedekler` klasörüne alınır.
+- Son yedeğinizin üzerinden 14 gün geçtiyse program açılışta size hatırlatır.
+
+## Word'den soru aktarma
+
+- **Soru Havuzu > Word'den aktar**: bir ya da birden çok `.docx`, `.doc` ya da `.txt` dosyasını bırakın ya da seçin; soruları yapıştırmak da mümkündür.
+- Belgede cevap anahtarı varsa doğru şıklar ondan alınır; yoksa doğru cevap A olarak işaretlenir ve sarı uyarıyla gösterilir. Kaydetmeden önce kontrol edin.
+- "Yukarıdakilerin hepsi", "A ve C" gibi şıkları olan sorularda şıklar kitapçıkta karıştırılmaz.
+- Eski `.doc` dosyalarından yalnız metin gelir; resimli eski belgeleri Word'de `.docx` olarak kaydedip aktarın.

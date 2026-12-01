@@ -27,13 +27,31 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Zekeriya Düzgün",
+    "copyright": "© 2026 Zekeriya Düzgün",
+    "shortDescription": "Öğretim üyeleri için çevrimdışı sınav kitapçığı hazırlama programı",
+    "longDescription": "Soru havuzu, Word dosyalarından soru aktarma, karıştırılmış A-E kitapçıklar ve cevap anahtarı PDF’i. İnternet ve hesap gerektirmez.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Turkish"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }

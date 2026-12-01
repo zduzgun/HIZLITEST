@@ -13,3 +13,6 @@ src-tauri/gen/
 *.dat
 *NotListesi*
 gercek-veri/
+
+# Taşınabilir paket çıktısı
+dist-paket/
