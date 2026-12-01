@@ -1,0 +1,55 @@
+name: Sürüm
+
+# "v0.1.0" gibi bir etiket gönderildiğinde kurulum dosyasını ve taşınabilir zip'i üretip GitHub sürümüne yükler.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  surum:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Etiket ile program sürümü aynı mı
+        shell: pwsh
+        run: |
+          $etiket = "${{ github.ref_name }}".TrimStart("v")
+          $surum = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($etiket -ne $surum) { throw "Etiket ($etiket) ile tauri.conf.json sürümü ($surum) farklı." }
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Ön yüzü derle (Rust testleri dist klasörünü ister)
+        run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Kurulum dosyası
+        run: npm run tauri build
+
+      - name: Taşınabilir paket
+        shell: pwsh
+        run: ./scripts/tasinabilir-paket.ps1 -Surum ("${{ github.ref_name }}".TrimStart("v"))
+
+      - name: GitHub sürümü
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $kurulum = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $zip = Get-ChildItem dist-paket/*.zip | Select-Object -First 1
+          if (-not $kurulum -or -not $zip) { throw "Kurulum dosyası ya da zip bulunamadı." }
+          gh release create "${{ github.ref_name }}" $kurulum.FullName $zip.FullName --title "HIZLITEST ${{ github.ref_name }}" --notes-file docs/KURULUM.md
