@@ -1,5 +1,5 @@
 // Sınav hazırlama: soru seçimi, rastgele doldurma, kapak bilgileri, kitapçık üretimi ve PDF.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ayarGetir, dersListele, konuListele, sinavKaydet, soruListele } from "../lib/depo";
 import { evrakPdfleriniKaydet } from "../lib/evrak";
 import { guvenliHtml } from "../lib/guvenli-html";
@@ -42,7 +42,8 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
   const [kayitSayaci, setKayitSayaci] = useState(0);
 
   // İlk açılışta ve sekme her etkinleştiğinde dersler ve kapak ayarları okunur; seçili ders korunur.
-  const [ilkYukleme, setIlkYukleme] = useState(true);
+  /** Varsayılan süre yalnız ilk yüklemede forma konur; sonra öğretim üyesinin girdiği süre korunur. */
+  const ilkYukleme = useRef(true);
   useEffect(() => {
     void (async () => {
       try {
@@ -50,15 +51,14 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
         setDersler(d);
         setDersId((onceki) => (onceki !== null && d.some((x) => x.id === onceki) ? onceki : d[0]?.id ?? null));
         setVarsayilanKapak(k);
-        if (ilkYukleme) {
+        if (ilkYukleme.current) {
           setSure(k.sureDakika);
-          setIlkYukleme(false);
+          ilkYukleme.current = false;
         }
       } catch (e) {
         setHata(hataMetni(e));
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yenile]);
 
   // Ders ya da şık sayısı değişince seçim sıfırlanır.

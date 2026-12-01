@@ -1,6 +1,7 @@
 // Soru havuzu: ders ve konu yönetimi, soru listesi, arama, düzenleme, silme ve gruplama.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { dersEkle, dersListele, dersYenidenAdlandir, konuEkle, konuListele, konuYenidenAdlandir, soruListele, soruSil } from "../lib/depo";
+import { duzMetin } from "../lib/html-metin";
 import { hataMetni } from "../lib/metinler";
 import type { Ders, Konu, Soru } from "../lib/tipler";
 import AktarmaPaneli from "./AktarmaPaneli";
@@ -12,7 +13,6 @@ import SoruKarti from "./havuz/SoruKarti";
 import { useGrupKipi } from "./havuz/useGrupKipi";
 
 const kucukHarf = (s: string) => s.toLocaleLowerCase("tr");
-const duzMetin = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
 export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; yenile?: number }) {
   const [dersler, setDersler] = useState<Ders[] | null>(null);

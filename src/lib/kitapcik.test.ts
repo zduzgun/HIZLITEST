@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HARFLER, grupYonergesi, kitapciklariDerle } from "./kitapcik";
+import { mulberry32 } from "./rastgele";
 import type { EvrakSoru } from "./tipler";
 
 // Sentetik 30 soru, 5 şık. 3 soruda şıklar sabit, 3 soru "g1" grubunda.
@@ -16,15 +17,7 @@ function sentetikSorular(): EvrakSoru[] {
 }
 
 function sabitUretec(tohum: number): () => () => number {
-  return () => {
-    let t = tohum >>> 0;
-    return () => {
-      t = (t + 0x6d2b79f5) >>> 0;
-      let r = Math.imul(t ^ (t >>> 15), 1 | t);
-      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-    };
-  };
+  return () => mulberry32(tohum);
 }
 
 const sorular = sentetikSorular();

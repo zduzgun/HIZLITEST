@@ -1,5 +1,6 @@
 // Havuzdan konu bazında rastgele soru seçimi (saf).
 // Grup soruları bütün olarak alınır ya da hiç alınmaz; son N sınavda kullanılanlar atlanabilir.
+import { karistir } from "./rastgele";
 import type { Soru } from "./tipler";
 
 export type DoldurmaIstegi = { konuId: number | null; adet: number };
@@ -13,15 +14,6 @@ export class YetersizSoruHatasi extends Error {
     super(`${istenen} soru istendi, uygun ${uygun} soru var.`);
     this.name = "YetersizSoruHatasi";
   }
-}
-
-function karistir<T>(dizi: T[], rastgele: () => number): T[] {
-  const a = [...dizi];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rastgele() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 /** Konuya uyan, seçilmemiş ve yakın zamanda kullanılmamış birimler (tek soru ya da bütün grup). */

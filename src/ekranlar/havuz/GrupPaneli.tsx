@@ -1,6 +1,6 @@
 // Grup yapma formu: seçili soru sayısı ve ortak metin (vaka, şekil, tablo).
 import ZenginMetin from "../../bilesenler/ZenginMetin";
-import { bosMu } from "../SoruDuzenle";
+import { bosMu } from "../../lib/html-metin";
 
 type Ozellikler = {
   secimSayisi: number;

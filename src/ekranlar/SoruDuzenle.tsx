@@ -2,6 +2,7 @@
 import { useState } from "react";
 import ZenginMetin from "../bilesenler/ZenginMetin";
 import { soruKaydet } from "../lib/depo";
+import { bosMu } from "../lib/html-metin";
 import { HARFLER } from "../lib/kitapcik";
 import { disResimVar } from "../lib/yapistirma";
 import type { Konu, Soru } from "../lib/tipler";
@@ -14,12 +15,6 @@ type Ozellikler = {
   onKaydedildi: (id: number) => void;
   onIptal: () => void;
 };
-
-/** Metni ve resmi/tablosu olmayan HTML boş sayılır. */
-export function bosMu(html: string): boolean {
-  if (/<(img|table)\b/i.test(html)) return false;
-  return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() === "";
-}
 
 export default function SoruDuzenle({ dersId, konular, soru, onKaydedildi, onIptal }: Ozellikler) {
   const [kok, setKok] = useState(soru?.kokHtml ?? "");
