@@ -24,11 +24,10 @@ pub fn yedek_ozeti(kaynak: String) -> Cevap<YedekOzeti> {
 
 #[tauri::command]
 pub fn geri_yukle(depo: State<'_, DepoDurumu>, klasor: State<'_, VeriKlasoru>, kaynak: String) -> Cevap<String> {
-    let mut depo = depo.lock().map_err(|_| "Veritabanı kilitli kaldı; programı yeniden başlatın.".to_string())?;
-    let guvenlik = depo
-        .geri_yukle(std::path::Path::new(&kaynak), &klasor.0.join("otomatik-yedekler"))
-        .map_err(metin)?;
-    Ok(guvenlik.display().to_string())
+    ile_mut(&depo, |d| {
+        let guvenlik = d.geri_yukle(std::path::Path::new(&kaynak), &klasor.0.join("otomatik-yedekler"))?;
+        Ok(guvenlik.display().to_string())
+    })
 }
 
 #[tauri::command]
@@ -48,8 +47,12 @@ pub fn metin(e: DepoHata) -> String {
 }
 
 fn ile<T>(depo: &State<'_, DepoDurumu>, f: impl FnOnce(&Depo) -> Result<T, DepoHata>) -> Cevap<T> {
-    let depo = depo.lock().map_err(|_| "Veritabanı kilitli kaldı; programı yeniden başlatın.".to_string())?;
-    f(&depo).map_err(metin)
+    ile_mut(depo, |d| f(d))
+}
+
+fn ile_mut<T>(depo: &State<'_, DepoDurumu>, f: impl FnOnce(&mut Depo) -> Result<T, DepoHata>) -> Cevap<T> {
+    let mut depo = depo.lock().map_err(|_| "Veritabanı kilitli kaldı; programı yeniden başlatın.".to_string())?;
+    f(&mut depo).map_err(metin)
 }
 
 #[tauri::command]

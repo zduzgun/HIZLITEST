@@ -76,12 +76,8 @@ impl Depo {
     /// Açık veritabanının tutarlı bir kopyasını `hedef`e yazar ve son yedek zamanını kaydeder.
     pub fn yedek_al(&self, hedef: &Path) -> Sonuc<()> {
         self.ham_yedek(hedef)?;
-        self.conn.execute(
-            "INSERT INTO ayar (anahtar, deger) VALUES (?1, datetime('now'))
-             ON CONFLICT(anahtar) DO UPDATE SET deger = excluded.deger",
-            [SON_YEDEK],
-        )?;
-        Ok(())
+        let zaman: String = self.conn.query_row("SELECT datetime('now')", [], |r| r.get(0))?;
+        self.ayar_yaz(SON_YEDEK, &zaman)
     }
 
     fn ham_yedek(&self, hedef: &Path) -> Sonuc<()> {
@@ -97,10 +93,7 @@ impl Depo {
 
     /// Son yedeğin UTC zamanı ("YYYY-MM-DD HH:MM:SS"); hiç yedek alınmadıysa None.
     pub fn son_yedek(&self) -> Sonuc<Option<String>> {
-        Ok(self
-            .conn
-            .query_row("SELECT deger FROM ayar WHERE anahtar = ?1", [SON_YEDEK], |r| r.get(0))
-            .optional()?)
+        self.ayar_oku(SON_YEDEK)
     }
 
     /// Yedeği doğrular, mevcut verinin güvenlik yedeğini alır, sonra geri yükler ve şemayı günceller.

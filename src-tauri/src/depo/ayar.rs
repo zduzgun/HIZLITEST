@@ -23,21 +23,28 @@ pub fn varsayilan_kapak() -> KapakAlanlari {
 
 impl Depo {
     pub fn ayar_getir(&self) -> Sonuc<KapakAlanlari> {
-        let deger: Option<String> = self
-            .conn
-            .query_row("SELECT deger FROM ayar WHERE anahtar = ?1", [KAPAK], |r| r.get(0))
-            .optional()?;
-        match deger {
+        match self.ayar_oku(KAPAK)? {
             Some(json) => Ok(serde_json::from_str(&json)?),
             None => Ok(varsayilan_kapak()),
         }
     }
 
     pub fn ayar_kaydet(&self, k: &KapakAlanlari) -> Sonuc<()> {
+        self.ayar_yaz(KAPAK, &serde_json::to_string(k)?)
+    }
+
+    pub(crate) fn ayar_oku(&self, anahtar: &str) -> Sonuc<Option<String>> {
+        Ok(self
+            .conn
+            .query_row("SELECT deger FROM ayar WHERE anahtar = ?1", [anahtar], |r| r.get(0))
+            .optional()?)
+    }
+
+    pub(crate) fn ayar_yaz(&self, anahtar: &str, deger: &str) -> Sonuc<()> {
         self.conn.execute(
             "INSERT INTO ayar (anahtar, deger) VALUES (?1, ?2)
              ON CONFLICT(anahtar) DO UPDATE SET deger = excluded.deger",
-            (KAPAK, serde_json::to_string(k)?),
+            (anahtar, deger),
         )?;
         Ok(())
     }
