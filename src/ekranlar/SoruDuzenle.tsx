@@ -3,6 +3,7 @@ import { useState } from "react";
 import ZenginMetin from "../bilesenler/ZenginMetin";
 import { soruKaydet } from "../lib/depo";
 import { HARFLER } from "../lib/kitapcik";
+import { disResimVar } from "../lib/yapistirma";
 import type { Konu, Soru } from "../lib/tipler";
 
 type Ozellikler = {
@@ -29,7 +30,13 @@ export default function SoruDuzenle({ dersId, konular, soru, onKaydedildi, onIpt
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
   const sikSayisi = siklar.length;
-  const eksik = bosMu(kok) ? "Soru kökünü yazın." : dogru === null || dogru >= sikSayisi ? "Doğru şıkkı işaretleyin." : null;
+  const eksik = [kok, ...siklar].some(disResimVar)
+    ? "Resim alınamadı: Word'den metinle birlikte gelen resimler gömülü değil. Resmi tek başına kopyalayıp yapıştırın ya da dosyadan ekleyin."
+    : bosMu(kok)
+      ? "Soru kökünü yazın."
+      : dogru === null || dogru >= sikSayisi
+        ? "Doğru şıkkı işaretleyin."
+        : null;
 
   function sikSayisiDegis(n: number) {
     setSiklar((onceki) => (n < onceki.length ? onceki.slice(0, n) : [...onceki, ...Array(n - onceki.length).fill("")]));

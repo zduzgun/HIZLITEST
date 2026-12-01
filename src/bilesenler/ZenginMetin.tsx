@@ -7,6 +7,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
+import { yapistirilacakResim } from "../lib/yapistirma";
 
 type Ozellikler = {
   etiket: string;
@@ -43,7 +44,8 @@ export default function ZenginMetin({ etiket, deger, onDegis, kucuk }: Ozellikle
     editorProps: {
       attributes: { "aria-label": etiket, class: `prose-soru px-2 py-1.5 outline-none ${kucuk ? "min-h-8" : "min-h-24"}` },
       handlePaste: (gorunum, olay) => {
-        const dosya = [...(olay.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+        const pano = olay.clipboardData;
+        const dosya = pano ? yapistirilacakResim({ files: [...pano.files], types: [...pano.types] }) : null;
         if (!dosya) return false;
         const okuyucu = new FileReader();
         okuyucu.onload = () => {

@@ -88,6 +88,14 @@ describe("SoruDuzenle", () => {
     expect(soruKaydet).toHaveBeenCalledWith(expect.objectContaining({ id: 9, kokHtml: "Eski", grupId: 5, grupSira: 1 }));
   });
 
+  it("gömülü olmayan resim varsa kaydettirmez ve nedenini söyler", async () => {
+    ciz();
+    await userEvent.type(screen.getByLabelText("Soru kökü"), '<p>Şekil</p><img src="file:///C:/x.png">');
+    await userEvent.click(screen.getByLabelText("A doğru"));
+    expect(screen.getByRole("button", { name: "Kaydet" })).toBeDisabled();
+    expect(screen.getByText(/Resim alınamadı/)).toBeInTheDocument();
+  });
+
   it("kaydetme hatası ekranda gösterilir", async () => {
     soruKaydet.mockRejectedValue(new Error("Her soruda tam olarak bir doğru şık olmalı."));
     ciz();
