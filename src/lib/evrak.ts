@@ -9,9 +9,9 @@ import type { SinavGirdi } from "./tipler";
 export async function evrakPdfleriniKaydet(girdi: SinavGirdi, dersAd: string): Promise<"tamam" | "iptal"> {
   const temel = `${dersAd} ${girdi.kapak.sinavAdi}`;
   for (const k of girdi.kitapciklar) {
-    const yol = await pdfOlarakKaydet(kitapcikHtml(girdi, dersAd, k), guvenliDosyaAdi(`${temel} Kitapçık ${k.harf}`));
+    const yol = await pdfOlarakKaydet(kitapcikHtml(girdi, dersAd, k), guvenliDosyaAdi(temel, `Kitapçık ${k.harf}`));
     if (yol === null) return "iptal";
   }
-  const yol = await pdfOlarakKaydet(cevapAnahtariHtml(girdi, dersAd, girdi.kitapciklar), guvenliDosyaAdi(`${temel} Cevap Anahtarı`));
+  const yol = await pdfOlarakKaydet(cevapAnahtariHtml(girdi, dersAd, girdi.kitapciklar), guvenliDosyaAdi(temel, "Cevap Anahtarı"));
   return yol === null ? "iptal" : "tamam";
 }

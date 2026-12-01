@@ -1,11 +1,19 @@
 // Windows dosya adında kullanılamayan karakterleri " - " ayırıcısına çevirir; Türkçe harfler kalır.
-export function guvenliDosyaAdi(ad: string): string {
-  const temiz = ad
+const AZAMI = 120;
+
+function temizle(metin: string): string {
+  return metin
     .replace(/[\u0000-\u001f]/g, "")
     .replace(/(?:\s*[\\/:*?"<>|]+\s*)+/g, " - ")
     .replace(/\s+/g, " ")
     .replace(/^(\s|-)+|(\s|-)+$/g, "")
-    .slice(0, 120)
     .trim();
-  return temiz || "sinav";
+}
+
+/** `ek` (ör. "Kitapçık A") kısaltmadan etkilenmez; gerekirse yalnız `ad` kısaltılır. */
+export function guvenliDosyaAdi(ad: string, ek = ""): string {
+  const son = temizle(ek);
+  const yer = son ? AZAMI - son.length - 1 : AZAMI;
+  const govde = temizle(temizle(ad).slice(0, Math.max(yer, 1))) || "sinav";
+  return son ? `${govde} ${son}` : govde;
 }

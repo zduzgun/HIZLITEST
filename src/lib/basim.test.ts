@@ -168,4 +168,12 @@ describe("guvenliDosyaAdi", () => {
   it("boş kalırsa varsayılan ad", () => {
     expect(guvenliDosyaAdi(" ?* ")).toBe("sinav");
   });
+  it("uzun adda kısaltma eke dokunmaz, kitapçıklar ayrı adlar alır", () => {
+    const uzun = "Anatomi ".repeat(20);
+    const a = guvenliDosyaAdi(uzun, "Kitapçık A");
+    const b = guvenliDosyaAdi(uzun, "Kitapçık B");
+    expect(a).not.toBe(b);
+    expect(a.endsWith(" Kitapçık A")).toBe(true);
+    expect(a.length).toBeLessThanOrEqual(120);
+  });
 });
