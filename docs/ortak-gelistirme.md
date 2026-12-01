@@ -36,6 +36,13 @@ Kurallar:
 - **Codex**, agy'nin `fb1becc` commit'ini `git show` ile inceler.
 - **agy**, Codex'in `b7143f7` commit'ini inceler. Fark, Claude'un verdiği diff dosyasındadır.
 
+### Tur 2 inceleme sonuçları
+- agy, `b7143f7` için: bulgu yok.
+- Codex, `fb1becc` için: davranış, metin ve erişilebilirlik farkı yok. İki küçük test boşluğu vardı, ikisi de Claude tarafından eklendi:
+  - sürükle-bırak ile çoklu dosya okuma;
+  - iki dosyada aynı numaralı sorunun doğru şıkkının birbirinden bağımsız olması.
+- Tur 1'den kalan işlerin hepsi kapandı.
+
 ## 2026-12-01: Refaktör turu 1 (dal `refaktor-ortak`)
 - Yöneten: Claude Code. Amaç: davranışı değiştirmeden kodu okunur ve bakımı kolay hale getirmek.
 - Adım 1: Codex ve agy kodu bağımsız inceleyip refaktör önerir (salt okuma). Öneriler aşağıya eklenir.

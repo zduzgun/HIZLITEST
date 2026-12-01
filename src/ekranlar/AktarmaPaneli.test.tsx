@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onizSoruYap } from "../lib/aktarim/soru-aktarim-onizleme";
 import type { DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
@@ -56,6 +56,29 @@ describe("AktarmaPaneli", () => {
       expect.stringContaining("iki.docx"),
     ]);
     expect(kaydetDugmesi()).toHaveTextContent("Seçili 3 soruyu havuza ekle");
+  });
+
+  it("dosyalar sürüklenip bırakılınca da okunur", async () => {
+    ciz();
+    const alan = screen.getByText(/Word dosyalarını buraya bırakın/).parentElement!;
+    fireEvent.drop(alan, { dataTransfer: { files: [dosya("bir.docx"), dosya("iki.docx")] } });
+    expect(await screen.findAllByRole("region")).toHaveLength(2);
+    expect(oku.wordDosyasiniOku).toHaveBeenCalledTimes(2);
+  });
+
+  it("iki dosyada aynı numaralı sorunun doğru şıkkı birbirinden bağımsızdır", async () => {
+    ciz();
+    await yukle(dosya("bir.docx"), dosya("iki.docx"));
+    const [, ikinci] = await screen.findAllByRole("region");
+    const [b1] = within(ikinci).getAllByRole("article");
+    await userEvent.click(within(b1).getByLabelText("D doğru"));
+    const [birinci] = screen.getAllByRole("region");
+    const [a1] = within(birinci).getAllByRole("article");
+    expect(within(a1).getByLabelText("C doğru")).toBeChecked();
+    await userEvent.click(kaydetDugmesi());
+    const girdiler = depo.sorulariTopluKaydet.mock.calls[0][0];
+    const dogru = (g: { secenekler: { dogru: boolean }[] }) => g.secenekler.findIndex((s) => s.dogru);
+    expect(girdiler.map(dogru)).toEqual([2, 0, 3]);
   });
 
   it("aynı dosya ikinci kez eklenmez", async () => {
