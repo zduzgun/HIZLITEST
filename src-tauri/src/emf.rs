@@ -13,16 +13,122 @@ pub enum EmfHata {
     Png(String),
 }
 
+use windows::Win32::Foundation::RECT;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::System::DataExchange::SetWinMetaFileBits;
+
+const EMF_IMZASI: u32 = 0x464D_4520; // " EMF"
+const YERLESTIRILEBILIR_WMF: u32 = 0x9AC6_CDD7;
+
+fn u32_le(veri: &[u8], konum: usize) -> Option<u32> {
+    veri.get(konum..konum + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+}
+
+/// EMF ise doğrudan, WMF ise (yerleştirilebilir başlık atlanarak) EMF'ye çevrilerek açılır.
+unsafe fn metafile_ac(veri: &[u8]) -> Result<HENHMETAFILE, EmfHata> {
+    let emf = if u32_le(veri, 0) == Some(1) && u32_le(veri, 40) == Some(EMF_IMZASI) {
+        unsafe { SetEnhMetaFileBits(veri) }
+    } else {
+        let wmf = if u32_le(veri, 0) == Some(YERLESTIRILEBILIR_WMF) { veri.get(22..).unwrap_or(&[]) } else { veri };
+        if wmf.len() < 18 {
+            return Err(EmfHata::Okunamadi);
+        }
+        unsafe { SetWinMetaFileBits(wmf, None, None) }
+    };
+    if emf.is_invalid() { Err(EmfHata::Okunamadi) } else { Ok(emf) }
+}
+
+/// Doğal boyut (96 DPI piksel) x2, en uzun kenar `azami_kenar` ile sınırlı.
+unsafe fn hedef_boyut(emf: HENHMETAFILE, azami_kenar: u32) -> Result<(u32, u32), EmfHata> {
+    let mut baslik = ENHMETAHEADER::default();
+    let okunan = unsafe { GetEnhMetaFileHeader(emf, size_of::<ENHMETAHEADER>() as u32, Some(&mut baslik)) };
+    if okunan == 0 {
+        return Err(EmfHata::Okunamadi);
+    }
+    let cerceve = baslik.rclFrame; // 0,01 mm
+    let (mut w, mut h) = (
+        (cerceve.right - cerceve.left) as f64 / 100.0 / 25.4 * 96.0,
+        (cerceve.bottom - cerceve.top) as f64 / 100.0 / 25.4 * 96.0,
+    );
+    if w < 1.0 || h < 1.0 {
+        let s = baslik.rclBounds;
+        (w, h) = ((s.right - s.left) as f64, (s.bottom - s.top) as f64);
+    }
+    if w < 1.0 || h < 1.0 {
+        return Err(EmfHata::Boyut);
+    }
+    let olcek = (2.0_f64).min(azami_kenar as f64 / w.max(h));
+    Ok((((w * olcek).round() as u32).max(1), ((h * olcek).round() as u32).max(1)))
+}
+
+/// Metafile'ı beyaz zeminli 32 bit bitmap'e oynatır, RGBA piksel döndürür.
+unsafe fn ciz(emf: HENHMETAFILE, w: u32, h: u32) -> Result<Vec<u8>, EmfHata> {
+    unsafe {
+        let dc = CreateCompatibleDC(None);
+        if dc.is_invalid() {
+            return Err(EmfHata::Cizim);
+        }
+        let bilgi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: w as i32,
+                biHeight: -(h as i32), // yukarıdan aşağı
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bitler: *mut core::ffi::c_void = std::ptr::null_mut();
+        let sonuc = match CreateDIBSection(Some(dc), &bilgi, DIB_RGB_COLORS, &mut bitler, None, 0) {
+            Ok(bmp) if !bitler.is_null() => {
+                let eski = SelectObject(dc, bmp.into());
+                let _ = PatBlt(dc, 0, 0, w as i32, h as i32, WHITENESS);
+                let alan = RECT { left: 0, top: 0, right: w as i32, bottom: h as i32 };
+                let cizildi = PlayEnhMetaFile(dc, emf, &alan).as_bool();
+                let _ = GdiFlush();
+                let bgra = std::slice::from_raw_parts(bitler as *const u8, (w * h * 4) as usize);
+                let rgba: Vec<u8> = bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+                SelectObject(dc, eski);
+                let _ = DeleteObject(bmp.into());
+                if cizildi { Ok(rgba) } else { Err(EmfHata::Cizim) }
+            }
+            _ => Err(EmfHata::Cizim),
+        };
+        let _ = DeleteDC(dc);
+        sonuc
+    }
+}
+
+fn png_yaz(rgba: &[u8], w: u32, h: u32) -> Result<Vec<u8>, EmfHata> {
+    let mut cikti = Vec::new();
+    let mut kodlayici = png::Encoder::new(&mut cikti, w, h);
+    kodlayici.set_color(png::ColorType::Rgba);
+    kodlayici.set_depth(png::BitDepth::Eight);
+    let mut yazici = kodlayici.write_header().map_err(|e| EmfHata::Png(e.to_string()))?;
+    yazici.write_image_data(rgba).map_err(|e| EmfHata::Png(e.to_string()))?;
+    yazici.finish().map_err(|e| EmfHata::Png(e.to_string()))?;
+    Ok(cikti)
+}
+
 /// EMF ya da WMF baytlarını PNG'ye çevirir. Doğal boyutun 2 katı, en uzun kenar `azami_kenar`'ı geçmez.
-pub fn emf_png(_emf: &[u8], _azami_kenar: u32) -> Result<Vec<u8>, EmfHata> {
-    todo!()
+pub fn emf_png(veri: &[u8], azami_kenar: u32) -> Result<Vec<u8>, EmfHata> {
+    if azami_kenar == 0 {
+        return Err(EmfHata::Boyut);
+    }
+    unsafe {
+        let emf = metafile_ac(veri)?;
+        let sonuc = hedef_boyut(emf, azami_kenar).and_then(|(w, h)| ciz(emf, w, h).map(|p| (p, w, h)));
+        let _ = DeleteEnhMetaFile(Some(emf));
+        let (rgba, w, h) = sonuc?;
+        png_yaz(&rgba, w, h)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::Graphics::Gdi::*;
     use windows::core::PCWSTR;
 
     /// Sentetik EMF: 40 x 20 mm alana siyah dolu dikdörtgen.
