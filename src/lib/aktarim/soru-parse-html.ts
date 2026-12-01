@@ -1,6 +1,7 @@
 // Local structural parsing for DOCX and observable clipboard HTML.
 import { HARFLER, anahtariCoz, anahtarBasligiMi, altMaddeMi, inlineSiklar, kapanisDilegiMi, metinKuyrukTemizle, ortakBaslikKalani, ortakSoruAraligi, soruNo, topluAnahtarHarfi } from "./soru-parse";
-import { belgeyiNormallestir, escapeHtml, tabloSecenekleri, type BelgeParcasi } from "./soru-belge-yapisi";
+import { kacisla } from "../guvenli-html";
+import { belgeyiNormallestir, tabloSecenekleri, type BelgeParcasi } from "./soru-belge-yapisi";
 import { sayfaBasligiMi, secenekIsareti, soruAdayi } from "./soru-aday-tanima";
 import { ayriBolum, bildirilenSoruSayisi, kapakSonu, sonEkMi, type AyriBelgeBolumu } from "./soru-belge-sinirlari";
 
@@ -82,7 +83,7 @@ function ortakAlanlari(b: Birikim): Pick<HtmlSoru, "ortak" | "ortaksizKokHtml"> 
   if (!b.ortak) return {};
   const [baslik, ...govde] = b.ortak.parts;
   const kalan = ortakBaslikKalani(baslik.metin);
-  const html = [kalan ? `<p>${escapeHtml(kalan)}</p>` : "", parcalarHtml(govde)].filter(Boolean).join("\n");
+  const html = [kalan ? `<p>${kacisla(kalan)}</p>` : "", parcalarHtml(govde)].filter(Boolean).join("\n");
   if (!html.replace(/<[^>]*>/g, "").trim() && !/<(img|table)\b/i.test(html)) return {};
   return {
     ortak: { ilk: b.ortak.ilk, son: b.ortak.son, html },
@@ -193,7 +194,7 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
       const stem = { ...p, metin: candidate.kok, html: numarayiAt(p.html) };
       const run = inlineSiklar(candidate.kok);
       if (run) {
-        stem.metin = run.stem; stem.html = escapeHtml(run.stem);
+        stem.metin = run.stem; stem.html = kacisla(run.stem);
         if (p.gorseller.length || p.tabloSayisi) cur.engeller.push("Satır içi zengin seçenek/kök sınırı belirsiz.");
         stem.gorseller = []; stem.tabloSayisi = 0;
       }

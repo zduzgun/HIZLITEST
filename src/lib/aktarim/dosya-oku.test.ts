@@ -41,6 +41,22 @@ describe("wordDosyasiniOku", () => {
     expect(r.sorular.map((s) => [s.no, s.dogruIndex, s.dogruKaynak])).toEqual([[1, 3, "anahtar"], [2, 0, "varsayilan"]]);
   });
 
+  it(".doc uzantılı DOCX içeriğini okur", async () => {
+    const veri = numberedDocx(soruParagraflari(1));
+    const r = await wordDosyasiniOku(dosya("deneme.doc", veri, "application/msword"), cevirmez);
+    expect(r).toMatchObject({
+      ad: "deneme.doc",
+      ok: true,
+      sorular: [{ no: 1, secenekler: ["seçenek 1A", "seçenek 1B", "seçenek 1C", "seçenek 1D", "seçenek 1E"] }],
+    });
+  });
+
+  it("a.exe.doc dosyasını DOCX içeriği geçerli olsa da reddeder", async () => {
+    const veri = numberedDocx(soruParagraflari(1));
+    const r = await wordDosyasiniOku(dosya("a.exe.doc", veri, "application/msword"), cevirmez);
+    expect(r).toEqual({ ad: "a.exe.doc", ok: false, hata: "Geçersiz dosya adı." });
+  });
+
   it("bozuk dosya diğerlerini durdurmaz", async () => {
     const [iyi, bozuk] = await Promise.all([
       wordDosyasiniOku(dosya("iyi.docx", numberedDocx(soruParagraflari(1))), cevirmez),

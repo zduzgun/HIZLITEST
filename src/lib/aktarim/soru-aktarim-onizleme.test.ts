@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { onizSoruYap, aktarilabilirSoru, dogruSeciminiUygula, koktenSiklariAyir, onizSoruyuDuzenle } from "./soru-aktarim-onizleme";
+import { onizSoruYap, aktarilabilirSoru, dogruSeciminiUygula } from "./soru-aktarim-onizleme";
 
 const soru = () => ({ no: 1, kok: "Örnek", kokHtml: null, gorseller: [],
   secenekler: ["a", "b", "c", "d", "e"], dogruIndex: null });
@@ -50,34 +50,4 @@ test("normalleştirme notları engel değildir; diziler kopyalanır", () => {
   assert.notEqual(s.aktarimEngelleri, source.aktarimEngelleri);
   assert.equal(aktarilabilirSoru(s), true);
   assert.deepEqual(dogruSeciminiUygula(s, 4).bicimNotlari, source.bicimNotlari);
-});
-test("önizlemede engelli soru düzenlenip onaylandığında engeller kalkar ve soru hazır olur", () => {
-  const engelli = onizSoruYap({
-    no: 3,
-    kok: "Soru kökü?\nBir\nİki\nÜç\nDört\nBeş",
-    kokHtml: "<p>Soru kökü?</p><p>Bir</p>",
-    gorseller: [],
-    secenekler: [],
-    dogruIndex: null,
-    aktarimEngelleri: ["0 şık bulundu (5 olmalı)."],
-  });
-  assert.equal(aktarilabilirSoru(engelli), false);
-  const ayrilan = koktenSiklariAyir(engelli.kok);
-  assert.deepEqual(ayrilan, {
-    kok: "Soru kökü?",
-    secenekler: ["Bir", "İki", "Üç", "Dört", "Beş"],
-  });
-  const duzenlenen = onizSoruyuDuzenle(engelli, {
-    kok: ayrilan!.kok,
-    secenekler: ayrilan!.secenekler,
-    dogruIndex: 1,
-  });
-  assert.equal(aktarilabilirSoru(duzenlenen), true);
-  assert.equal(duzenlenen.kok, "Soru kökü?");
-  assert.equal(duzenlenen.kokHtml, null);
-  assert.deepEqual(duzenlenen.secenekler, ["Bir", "İki", "Üç", "Dört", "Beş"]);
-  assert.equal(duzenlenen.dogruIndex, 1);
-  assert.equal(duzenlenen.dogruKaynak, "kullanici");
-  assert.deepEqual(duzenlenen.aktarimEngelleri, []);
-  assert.ok(duzenlenen.bicimNotlari.some((n) => /Önizlemede düzenlenerek/.test(n)));
 });

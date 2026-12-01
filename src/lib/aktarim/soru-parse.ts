@@ -13,6 +13,8 @@
 //   - satir basi:   "1 A" / "1) A" / "1- A" / "1: A"
 //   - ardisik:      ayri satirlarda once tum nolar sonra tum harfler (eski yontem)
 
+import { baytBasliyorMu, DOCX_MAX_BYTES, wordDosyasiniDogrula, zipImzasiVarMi } from "./upload-security";
+
 export interface AyristirilmisSoru {
   no: number;
   kok: string;
@@ -347,17 +349,11 @@ export function anahtariCoz(bolum: string): Map<number, string> {
   return anahtar;
 }
 
-const DOC_MAX_BYTES = 10 * 1024 * 1024;
-const TEHLIKELI_ARA_UZANTI = /\.(?:exe|com|bat|cmd|msi|ps1|js|jsx|ts|tsx|html?|svg|php|jar|scr|dll|sh)\./i;
 const OLE2_IMZA = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
-
-function baytBasliyorMu(bytes: Uint8Array, beklenen: number[]): boolean {
-  return bytes.byteLength >= beklenen.length && beklenen.every((v, i) => bytes[i] === v);
-}
 
 // Word 97-2003 OLE2 (MS-CFB + MS-DOC) ikili akışından paragraf HTML'i çıkarır.
 export function docIkiliHtmlCikar(buffer: ArrayBuffer): string {
-  if (buffer.byteLength < 512 || buffer.byteLength > DOC_MAX_BYTES) {
+  if (buffer.byteLength < 512 || buffer.byteLength > DOCX_MAX_BYTES) {
     throw new Error("DOC dosya boyutu geçerli değil.");
   }
   const bytes = new Uint8Array(buffer);
@@ -578,31 +574,11 @@ export type DocCozumSonucu =
   | { ok: false; error: string };
 
 export async function docDosyasiniCoz(file: File): Promise<DocCozumSonucu> {
-  if (!file.name || /[\u0000-\u001f\u007f\\/:]/.test(file.name) || file.name.includes("..") || TEHLIKELI_ARA_UZANTI.test(file.name)) {
-    return { ok: false, error: "Geçersiz dosya adı." };
-  }
-  if (!file.name.toLowerCase().endsWith(".doc")) {
-    return { ok: false, error: "Yalnız .doc dosyası kabul edilir." };
-  }
-  if (file.size <= 0) return { ok: false, error: "Boş dosya yüklenemez." };
-  if (file.size > DOC_MAX_BYTES) return { ok: false, error: "Word (.doc) dosyası en fazla 10 MB olabilir." };
-  const izinliMime = [
-    "application/msword",
-    "application/vnd.ms-word",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/zip",
-    "application/octet-stream",
-  ];
-  if (file.type && !izinliMime.includes(file.type)) {
-    return { ok: false, error: "Geçersiz Word (.doc) dosya türü." };
-  }
+  const dogrulama = wordDosyasiniDogrula(file, "doc");
+  if (!dogrulama.ok) return dogrulama;
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
-  const zipMi =
-    baytBasliyorMu(bytes, [0x50, 0x4b, 0x03, 0x04]) ||
-    baytBasliyorMu(bytes, [0x50, 0x4b, 0x05, 0x06]) ||
-    baytBasliyorMu(bytes, [0x50, 0x4b, 0x07, 0x08]);
-  if (zipMi) {
+  if (zipImzasiVarMi(bytes)) {
     return { ok: true, tur: "docx", buffer };
   }
   if (baytBasliyorMu(bytes, OLE2_IMZA)) {

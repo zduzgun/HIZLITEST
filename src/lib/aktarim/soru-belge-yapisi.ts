@@ -1,3 +1,4 @@
+import { kacisla } from "../guvenli-html";
 import { inlineSiklar, sikHarfi, soruNo } from "./soru-parse";
 
 // Source identity stays attached to every fragment; descendants are consumed once.
@@ -12,9 +13,6 @@ export interface BelgeParcasi {
   notlar: string[];
   tabloSayisi: number;
   liste?: { kaynak: Element; index: number; sayi: number; belirsizNumara: boolean; hamMetin: string; altListe: boolean };
-}
-export function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function safeSpan(value: string | null): string {
   return value && /^[1-9]\d{0,2}$/.test(value) ? value : "1";
@@ -41,14 +39,14 @@ function append(to: BelgeParcasi, from: BelgeParcasi) {
 }
 function safeNode(node: Node, source: Element, owner: Element | null): BelgeParcasi {
   const out = empty(source, owner);
-  if (node.nodeType === 3) { out.metin = node.textContent ?? ""; out.html = escapeHtml(out.metin); return out; }
+  if (node.nodeType === 3) { out.metin = node.textContent ?? ""; out.html = kacisla(out.metin); return out; }
   if (node.nodeType !== 1) return out;
   const el = node as Element;
   if (removed.has(el.tagName)) return out;
   if (el.tagName === "IMG") {
     const src = el.getAttribute("src") ?? "";
     if (embeddedImage(src)) {
-      out.html = `<img src="${escapeHtml(src)}" alt="${escapeHtml(el.getAttribute("alt") ?? "soru görseli")}">`;
+      out.html = `<img src="${kacisla(src)}" alt="${kacisla(el.getAttribute("alt") ?? "soru görseli")}">`;
       out.gorseller.push(src);
     } else out.engeller.push("Görsel kayıp veya desteklenmiyor; resimleri korumak için .docx yükleyin.");
     return out;
@@ -226,7 +224,7 @@ export function belgeyiNormallestir(body: Element): BelgeParcasi[] {
         if (el.tagName === "OL" && first && !sikHarfi(first.metin) && !soruNo(first.metin)) {
           const n = (Number.isInteger(start) && start > 0 ? start : 1) + i;
           const prefix = /^(a|A)$/.test(type) ? `${String.fromCharCode(64 + n)})` : /^(i|I)$/.test(type) ? `${roman(n)}.` : `${n}.`;
-          first.metin = `${prefix} ${first.metin}`; first.html = `${escapeHtml(prefix)} ${first.html}`;
+          first.metin = `${prefix} ${first.metin}`; first.html = `${kacisla(prefix)} ${first.html}`;
         }
         result.push(...parts);
         for (const list of nested) walk(list, owner);
