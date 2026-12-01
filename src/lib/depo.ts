@@ -40,5 +40,7 @@ export const yedekOzeti = (kaynak: string) => cagir<YedekOzeti>("yedek_ozeti", {
 /** Döndürdüğü yol, geri yüklemeden önce alınan güvenlik yedeğidir. */
 export const geriYukle = (kaynak: string) => cagir<string>("geri_yukle", { kaynak });
 export const yedekDurumu = () => cagir<YedekDurumu>("yedek_durumu");
+/** Verilerin tutulduğu klasör (kurulumda %APPDATA%\HIZLITEST, taşınabilirde exe yanındaki HIZLITEST-veri). */
+export const veriKlasoruYolu = () => cagir<string>("veri_klasoru_yolu");
 export const ayarGetir = () => cagir<KapakAlanlari>("ayar_getir");
 export const ayarKaydet = (kapak: KapakAlanlari) => cagir<void>("ayar_kaydet", { kapak });

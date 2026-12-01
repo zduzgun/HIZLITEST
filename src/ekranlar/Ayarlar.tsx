@@ -1,7 +1,7 @@
 // Kapak varsayılanları ({N} şık sayısı, {S} süre) ve havuzun yedeklenmesi / geri yüklenmesi.
 import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { ayarGetir, ayarKaydet, geriYukle, yedekAl, yedekOzeti, type YedekOzeti } from "../lib/depo";
+import { ayarGetir, ayarKaydet, geriYukle, veriKlasoruYolu, yedekAl, yedekOzeti, type YedekOzeti } from "../lib/depo";
 import type { KapakAlanlari } from "../lib/tipler";
 
 const satirlar = (metin: string) => metin.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -20,6 +20,16 @@ function YedekBolumu({ onGeriYuklendi }: { onGeriYuklendi?: (g: string) => void 
   const [hata, setHata] = useState<string | null>(null);
   const [onay, setOnay] = useState<{ yol: string; ozet: YedekOzeti } | null>(null);
   const [calisiyor, setCalisiyor] = useState(false);
+  const [klasor, setKlasor] = useState<string | null>(null);
+
+  useEffect(() => {
+    let iptal = false;
+    Promise.resolve()
+      .then(() => veriKlasoruYolu())
+      .then((yol) => { if (!iptal && yol) setKlasor(yol); })
+      .catch(() => {});
+    return () => { iptal = true; };
+  }, []);
 
   async function yedekle() {
     setIleti(null);
@@ -69,6 +79,7 @@ function YedekBolumu({ onGeriYuklendi }: { onGeriYuklendi?: (g: string) => void 
         Soru havuzu ve kayıtlı sınavlar tek bir .hizlitest dosyasına alınır. Dosyayı USB belleğe ya da başka bir yere koyun;
         bilgisayar değişirse buradan geri yükleyebilirsiniz.
       </p>
+      {klasor && <p className="break-all text-slate-500">Verileriniz bu klasörde: {klasor}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => void yedekle()} className="rounded bg-teal-700 px-4 py-1.5 text-white">Yedekle</button>
         <button type="button" onClick={() => void geriYuklemeyiBaslat()} className="rounded border px-4 py-1.5">Yedekten geri yükle</button>

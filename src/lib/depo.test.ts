@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, geriYukle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
+import { dersEkle, geriYukle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -73,11 +73,13 @@ describe("depo istemcisi", () => {
     await yedekOzeti("D:\\y.hizlitest");
     await geriYukle("D:\\y.hizlitest");
     await yedekDurumu();
+    await veriKlasoruYolu();
     expect(cagrilar).toEqual([
       ["yedek_al", { hedef: "C:\\y.hizlitest" }],
       ["yedek_ozeti", { kaynak: "D:\\y.hizlitest" }],
       ["geri_yukle", { kaynak: "D:\\y.hizlitest" }],
       ["yedek_durumu", {}],
+      ["veri_klasoru_yolu", {}],
     ]);
   });
 

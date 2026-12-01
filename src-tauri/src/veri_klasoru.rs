@@ -6,8 +6,13 @@ pub const VERITABANI: &str = "hizlitest.db";
 
 /// `kok` altında HIZLITEST klasörünü (yoksa oluşturarak) döndürür.
 pub fn veri_klasoru_kok(kok: &Path) -> std::io::Result<PathBuf> {
-    let klasor = kok.join(KLASOR_ADI);
-    std::fs::create_dir_all(&klasor)?;
+    klasoru_olustur(kok.join(KLASOR_ADI))
+}
+
+/// Klasörü oluşturur; olmazsa hata, kullanıcıya gösterilebilsin diye klasörün yolunu içerir.
+fn klasoru_olustur(klasor: PathBuf) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(&klasor)
+        .map_err(|e| std::io::Error::new(e.kind(), format!("{} klasörü oluşturulamadı: {e}", klasor.display())))?;
     Ok(klasor)
 }
 
@@ -20,9 +25,7 @@ pub const TASINABILIR_KLASOR: &str = "HIZLITEST-veri";
 pub fn veri_klasoru_sec(exe_klasoru: Option<&Path>, appdata: Option<&Path>) -> std::io::Result<PathBuf> {
     if let Some(exe) = exe_klasoru {
         if exe.join(TASINABILIR_ISARETI).is_file() {
-            let klasor = exe.join(TASINABILIR_KLASOR);
-            std::fs::create_dir_all(&klasor)?;
-            return Ok(klasor);
+            return klasoru_olustur(exe.join(TASINABILIR_KLASOR));
         }
     }
     let appdata = appdata.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "APPDATA tanımlı değil"))?;
@@ -56,6 +59,16 @@ mod tests {
         let exe = tempfile::tempdir().unwrap();
         let appdata = tempfile::tempdir().unwrap();
         assert_eq!(veri_klasoru_sec(Some(exe.path()), Some(appdata.path())).unwrap(), appdata.path().join(KLASOR_ADI));
+    }
+
+    #[test]
+    fn klasor_olusturulamazsa_hata_yolu_soyler() {
+        // Yazma korumalı USB bellek gibi: veri klasörü oluşturulamaz (burada aynı adda bir dosya engelliyor).
+        let exe = tempfile::tempdir().unwrap();
+        std::fs::write(exe.path().join(TASINABILIR_ISARETI), "").unwrap();
+        std::fs::write(exe.path().join(TASINABILIR_KLASOR), "dosya").unwrap();
+        let hata = veri_klasoru_sec(Some(exe.path()), None).unwrap_err().to_string();
+        assert!(hata.contains(&exe.path().join(TASINABILIR_KLASOR).display().to_string()), "{hata}");
     }
 
     #[test]

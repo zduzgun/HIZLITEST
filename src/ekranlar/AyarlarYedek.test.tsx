@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 const depo = vi.hoisted(() => ({
   ayarGetir: vi.fn(), ayarKaydet: vi.fn(), yedekAl: vi.fn(), yedekOzeti: vi.fn(), geriYukle: vi.fn(),
+  veriKlasoruYolu: vi.fn(),
 }));
 vi.mock("../lib/depo", () => depo);
 const diyalog = vi.hoisted(() => ({ save: vi.fn(), open: vi.fn() }));
@@ -28,6 +29,12 @@ const ciz = async () => {
 };
 
 describe("Ayarlar: yedek", () => {
+  it("verilerin bulunduğu klasörü gösterir (taşınabilir sürüm gerçekten USB'ye mi yazıyor görülsün)", async () => {
+    depo.veriKlasoruYolu.mockResolvedValue("E:\\HIZLITEST\\HIZLITEST-veri");
+    await ciz();
+    expect(await screen.findByText("Verileriniz bu klasörde: E:\\HIZLITEST\\HIZLITEST-veri")).toBeInTheDocument();
+  });
+
   it("yedekle: .hizlitest önerir, kaydeder, yolu bildirir", async () => {
     diyalog.save.mockResolvedValue("C:\\Yedek\\HIZLITEST-yedek.hizlitest");
     depo.yedekAl.mockResolvedValue(undefined);

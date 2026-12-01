@@ -35,6 +35,12 @@ pub fn geri_yukle(depo: State<'_, DepoDurumu>, klasor: State<'_, VeriKlasoru>, k
 pub fn yedek_durumu(depo: State<'_, DepoDurumu>) -> Cevap<YedekDurumu> {
     ile(&depo, |d| d.yedek_durumu())
 }
+
+/// Ayarlar ekranında gösterilir: taşınabilir sürüm gerçekten exe'nin yanına mı yazıyor, görülsün.
+#[tauri::command]
+pub fn veri_klasoru_yolu(klasor: State<'_, VeriKlasoru>) -> String {
+    klasor.0.display().to_string()
+}
 type Cevap<T> = Result<T, String>;
 
 pub fn metin(e: DepoHata) -> String {

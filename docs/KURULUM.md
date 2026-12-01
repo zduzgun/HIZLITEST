@@ -14,7 +14,9 @@ HIZLITEST, kendi dersiniz için çoktan seçmeli sınav hazırlamanızı sağlar
 **2. Taşınabilir sürüm** (`HIZLITEST-tasinabilir-<sürüm>.zip`)
 
 - Kurulum gerektirmez. Zip'i bir klasöre ya da USB belleğe açın, `HIZLITEST.exe` dosyasını çalıştırın.
+- **Önce zip'i açın (sağ tık > Tümünü ayıkla).** Programı zip'in içinden çift tıklayarak çalıştırırsanız `tasinabilir.txt` yanında olmaz ve verileriniz bu bilgisayarın `%APPDATA%\HIZLITEST` klasörüne yazılır.
 - Yanındaki `tasinabilir.txt` dosyası sayesinde verileriniz aynı klasördeki `HIZLITEST-veri` klasöründe durur; klasörü taşıdığınızda verileriniz de taşınır.
+- Verilerinizin hangi klasörde durduğunu **Ayarlar > Yedekleme** bölümünde görebilirsiniz.
 - Kurumsal bilgisayarda kurulan programlar engelleniyorsa bu sürümü kullanın.
 
 ## "Windows bilgisayarınızı korudu" uyarısı

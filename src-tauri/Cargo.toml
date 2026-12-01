@@ -25,7 +25,7 @@ rusqlite = { version = "0.43.0", features = ["backup", "bundled"] }
 rusqlite_migration = "2.9.0"
 thiserror = "2.0.21"
 tauri-plugin-dialog = "2.9.0"
-windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange"] }
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_UI_WindowsAndMessaging"] }
 png = "0.18.1"
 webview2-com = "0.39.1"
 windows-core = "0.62.2"

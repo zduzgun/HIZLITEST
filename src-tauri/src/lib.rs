@@ -27,23 +27,58 @@ fn deneme_modu(app: &tauri::AppHandle) -> bool {
     true
 }
 
+/// Program açılamadığında gösterilen metin. Sürüm derlemesinin konsolu olmadığı için
+/// bu metin gösterilmezse öğretim üyesi hiçbir şey görmeden programın kapandığını sanır.
+pub fn baslatma_hatasi_metni(ayrinti: &str) -> String {
+    format!(
+        "HIZLITEST açılamadı.\n\n{ayrinti}\n\nProgramı yazma korumalı bir yerden (ör. kilitli USB bellek) \
+         çalıştırıyorsanız klasörü yazılabilir bir yere kopyalayıp oradan açın."
+    )
+}
+
+/// Açılış hatasını Windows uyarı kutusuyla gösterir.
+fn hata_kutusu(metin: &str) {
+    #[cfg(windows)]
+    {
+        use windows::core::PCWSTR;
+        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let genis = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+        let (m, b) = (genis(metin), genis("HIZLITEST"));
+        unsafe {
+            MessageBoxW(None, PCWSTR(m.as_ptr()), PCWSTR(b.as_ptr()), MB_OK | MB_ICONERROR);
+        }
+    }
+    #[cfg(not(windows))]
+    eprintln!("{metin}");
+}
+
+/// Kurulum adımı: veri klasörünü ve veritabanını açar.
+fn kur(app: &mut tauri::App) -> Result<(), String> {
+    // Geliştirme derlemesinde HIZLITEST_VERI_KOK ile deneme verisi ayrı bir klasöre yönlendirilir.
+    #[cfg(debug_assertions)]
+    let klasor = match std::env::var_os("HIZLITEST_VERI_KOK") {
+        Some(kok) => veri_klasoru::veri_klasoru_kok(std::path::Path::new(&kok)),
+        None => veri_klasoru::veri_klasoru(),
+    };
+    #[cfg(not(debug_assertions))]
+    let klasor = veri_klasoru::veri_klasoru();
+    let klasor = klasor.map_err(|e| format!("Veri klasörü açılamadı: {e}"))?;
+    let yol = klasor.join(veri_klasoru::VERITABANI);
+    let depo = depo::Depo::ac(&yol).map_err(|e| format!("Veritabanı açılamadı ({}): {e}", yol.display()))?;
+    app.manage(Mutex::new(depo));
+    app.manage(komutlar::VeriKlasoru(klasor));
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let sonuc = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Geliştirme derlemesinde HIZLITEST_VERI_KOK ile deneme verisi ayrı bir klasöre yönlendirilir.
-            #[cfg(debug_assertions)]
-            let klasor = match std::env::var_os("HIZLITEST_VERI_KOK") {
-                Some(kok) => veri_klasoru::veri_klasoru_kok(std::path::Path::new(&kok))?,
-                None => veri_klasoru::veri_klasoru()?,
-            };
-            #[cfg(not(debug_assertions))]
-            let klasor = veri_klasoru::veri_klasoru()?;
-            let yol = klasor.join(veri_klasoru::VERITABANI);
-            let depo = depo::Depo::ac(&yol).map_err(|e| format!("Veritabanı açılamadı ({}): {e}", yol.display()))?;
-            app.manage(Mutex::new(depo));
-            app.manage(komutlar::VeriKlasoru(klasor));
+            if let Err(e) = kur(app) {
+                hata_kutusu(&baslatma_hatasi_metni(&e));
+                std::process::exit(1);
+            }
             #[cfg(debug_assertions)]
             if deneme_modu(app.handle()) {
                 if let Some(w) = app.get_webview_window("main") {
@@ -57,6 +92,7 @@ pub fn run() {
             komutlar::yedek_ozeti,
             komutlar::geri_yukle,
             komutlar::yedek_durumu,
+            komutlar::veri_klasoru_yolu,
             komutlar::ders_listele,
             komutlar::ders_ekle,
             komutlar::konu_listele,
@@ -77,8 +113,12 @@ pub fn run() {
             komutlar::ayar_kaydet,
             komutlar::html_pdf_yaz,
         ])
-        .run(tauri::generate_context!())
-        .expect("HIZLITEST başlatılamadı");
+        .run(tauri::generate_context!());
+    if let Err(e) = sonuc {
+        // Ör. WebView2 çalışma ortamı yoksa: konsolsuz sürümde sessizce kapanmasın.
+        hata_kutusu(&baslatma_hatasi_metni(&e.to_string()));
+        std::process::exit(1);
+    }
 }
 
 #[cfg(test)]
@@ -86,5 +126,13 @@ mod tests {
     #[test]
     fn duman() {
         assert_eq!(2 + 2, 4);
+    }
+
+    #[test]
+    fn baslatma_hatasi_turkce_ve_ayrintili() {
+        let m = super::baslatma_hatasi_metni("E:\\HIZLITEST-veri klasörü oluşturulamadı: Erişim engellendi");
+        assert!(m.starts_with("HIZLITEST açılamadı."), "{m}");
+        assert!(m.contains("E:\\HIZLITEST-veri"), "{m}");
+        assert!(m.contains("yazılabilir"), "yazma korumalı konum için yol göstermeli: {m}");
     }
 }
