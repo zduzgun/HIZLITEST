@@ -15,6 +15,25 @@ describe("ortak metin aralığı", () => {
     expect(ortakSoruAraligi(satir)).toEqual({ ilk: 5, son: 7 });
   });
 
+  it("vaka metni yönergeyle aynı satırdaysa kaybolmaz", () => {
+    const html = "<p>Sorular 2-3: 45 yaşında erkek hasta göğüs ağrısı ile başvuruyor.</p>" +
+      "<p>2. Soru iki nedir?</p>" + sik("a") + "<p>3. Soru üç nedir?</p>" + sik("b");
+    const r = soruAyristirHtml(html).sorular.map((s) => onizSoruYap(s));
+    expect(r.map((s) => s.no)).toEqual([2, 3]);
+    for (const s of r) {
+      expect(s.ortak?.html).toContain("45 yaşında erkek hasta");
+      expect(s.ortak?.html).not.toMatch(/Sorular 2-3/);
+      expect(s.ortaksizKokHtml).not.toContain("45 yaşında");
+    }
+  });
+
+  it("yalnız yönerge olup vaka metni yoksa grup bilgisi verilmez, kök korunur", () => {
+    const html = "<p>Sorular 2-3:</p><p>2. Soru iki nedir?</p>" + sik("a") + "<p>3. Soru üç nedir?</p>" + sik("b");
+    const r = soruAyristirHtml(html).sorular.map((s) => onizSoruYap(s));
+    expect(r[0].ortak).toBeUndefined();
+    expect(r[0].kokHtml ?? r[0].kok).toContain("Soru iki nedir?");
+  });
+
   it("grup bilgisi ve ortak metinsiz kök üretilir", () => {
     const html =
       "<p>4. Bağımsız soru?</p>" + sik("x") +

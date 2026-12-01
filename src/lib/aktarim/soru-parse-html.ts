@@ -1,5 +1,5 @@
 // Local structural parsing for DOCX and observable clipboard HTML.
-import { HARFLER, anahtariCoz, anahtarBasligiMi, altMaddeMi, inlineSiklar, kapanisDilegiMi, metinKuyrukTemizle, ortakSoruAraligi, soruNo, topluAnahtarHarfi } from "./soru-parse";
+import { HARFLER, anahtariCoz, anahtarBasligiMi, altMaddeMi, inlineSiklar, kapanisDilegiMi, metinKuyrukTemizle, ortakBaslikKalani, ortakSoruAraligi, soruNo, topluAnahtarHarfi } from "./soru-parse";
 import { belgeyiNormallestir, escapeHtml, tabloSecenekleri, type BelgeParcasi } from "./soru-belge-yapisi";
 import { sayfaBasligiMi, secenekIsareti, soruAdayi } from "./soru-aday-tanima";
 import { ayriBolum, bildirilenSoruSayisi, kapakSonu, sonEkMi, type AyriBelgeBolumu } from "./soru-belge-sinirlari";
@@ -73,10 +73,21 @@ function bitir(b: Birikim, key: Map<number, string>, topluHarf: string | null): 
     secenekler: b.opt.map(metinKuyrukTemizle), dogruIndex,
     uyari: blockers.length ? blockers.join(" ") : dogruIndex === null ? "Doğru şık anahtarda yok" : undefined,
     aktarimEngelleri: blockers, bicimNotlari: unique(b.notlar),
-    ...(b.ortak ? {
-      ortak: { ilk: b.ortak.ilk, son: b.ortak.son, html: parcalarHtml(b.ortak.parts.slice(1)) },
-      ortaksizKokHtml: parcalarHtml(b.kok.filter((p) => !b.ortak!.parts.includes(p))),
-    } : {}) };
+    ...ortakAlanlari(b) };
+}
+
+// HIZLITEST: ortak metin grubu. Başlık satırı atılır; aynı satırda vaka varsa o kalır.
+// Vaka metni hiç yoksa grup bilgisi verilmez (kök olduğu gibi kullanılır).
+function ortakAlanlari(b: Birikim): Pick<HtmlSoru, "ortak" | "ortaksizKokHtml"> {
+  if (!b.ortak) return {};
+  const [baslik, ...govde] = b.ortak.parts;
+  const kalan = ortakBaslikKalani(baslik.metin);
+  const html = [kalan ? `<p>${escapeHtml(kalan)}</p>` : "", parcalarHtml(govde)].filter(Boolean).join("\n");
+  if (!html.replace(/<[^>]*>/g, "").trim() && !/<(img|table)\b/i.test(html)) return {};
+  return {
+    ortak: { ilk: b.ortak.ilk, son: b.ortak.son, html },
+    ortaksizKokHtml: parcalarHtml(b.kok.filter((p) => !b.ortak!.parts.includes(p))),
+  };
 }
 
 export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulandi?: boolean } = {}): HtmlAyristirmaSonucu {

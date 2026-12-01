@@ -115,6 +115,14 @@ export function ortakSoruAraligi(ln: string): { ilk: number; son: number } | nul
   return ilk > 0 && son >= ilk && son - ilk < 50 ? { ilk, son } : null;
 }
 
+// HIZLITEST: ortak metin başlık satırından sonra kalan metin (aynı satırda yazılmış vaka).
+// Saf yönerge satırında ("5-6. soruları aşağıdaki vakaya göre yanıtlayınız.") boş döner.
+export function ortakBaslikKalani(ln: string): string {
+  const s = ln.trim();
+  const onek = s.match(/^(?:soru(?:lar)?|questions?)\s+\d{1,3}\s*[-–—]\s*\d{1,3}\s*[.:]?\s*/i);
+  return onek ? s.slice(onek[0].length).trim() : "";
+}
+
 export function soruNo(ln: string): { no: number; kok: string } | null {
   if (/^(?:soru(?:lar)?|questions?)\s+\d+\s*[-–—]\s*\d+/i.test(ln.trim())) return null;
   const parantezli = ln.match(/^\(\s*(\d{1,3})\s*\)\s*([\s\S]*)$/);
