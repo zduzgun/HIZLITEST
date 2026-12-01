@@ -42,5 +42,6 @@ export const geriYukle = (kaynak: string) => cagir<string>("geri_yukle", { kayna
 export const yedekDurumu = () => cagir<YedekDurumu>("yedek_durumu");
 /** Verilerin tutulduğu klasör (kurulumda %APPDATA%\HIZLITEST, taşınabilirde exe yanındaki HIZLITEST-veri). */
 export const veriKlasoruYolu = () => cagir<string>("veri_klasoru_yolu");
+export const htmlPdfYaz = (html: string, hedef: string) => cagir<void>("html_pdf_yaz", { html, hedef });
 export const ayarGetir = () => cagir<KapakAlanlari>("ayar_getir");
 export const ayarKaydet = (kapak: KapakAlanlari) => cagir<void>("ayar_kaydet", { kapak });

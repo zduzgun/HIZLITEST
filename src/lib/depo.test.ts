@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, geriYukle, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
+import { dersEkle, geriYukle, htmlPdfYaz, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -92,5 +92,16 @@ describe("depo istemcisi", () => {
     await dersEkle("Anatomi");
     await sinavGetir(2);
     expect(komutlar).toEqual(["ders_ekle", "sinav_getir"]);
+  });
+
+  it("PDF yazdırma komutu ve hatası ortak istemciden geçer", async () => {
+    const cagrilar: [string, unknown][] = [];
+    mockIPC((komut, yuk) => {
+      cagrilar.push([komut, yuk]);
+      if (komut === "html_pdf_yaz") throw "yazıcı hatası";
+      return null;
+    });
+    await expect(htmlPdfYaz("<p>x</p>", "C:\\a.pdf")).rejects.toThrow("yazıcı hatası");
+    expect(cagrilar).toEqual([["html_pdf_yaz", { html: "<p>x</p>", hedef: "C:\\a.pdf" }]]);
   });
 });
