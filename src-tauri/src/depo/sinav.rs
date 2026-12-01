@@ -59,7 +59,8 @@ impl Depo {
         dogrula(g)?;
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
-            "INSERT INTO sinav (ders_id, ad, tarih, sure_dakika, kapak_json, sik_sayisi) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO sinav (ders_id, ad, tarih, sure_dakika, kapak_json, sik_sayisi, ders_ad)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, (SELECT ad FROM ders WHERE id = ?1))",
             (g.ders_id, &g.ad, &g.tarih, g.sure_dakika, serde_json::to_string(&g.kapak)?, g.sik_sayisi),
         )?;
         let id = tx.last_insert_rowid();
@@ -96,7 +97,7 @@ impl Depo {
 
     pub fn sinav_listele(&self) -> Sonuc<Vec<SinavOzet>> {
         let mut st = self.conn.prepare(
-            "SELECT s.id, d.ad, s.ad, s.tarih,
+            "SELECT s.id, COALESCE(s.ders_ad, d.ad), s.ad, s.tarih,
                (SELECT COUNT(*) FROM kitapcik k WHERE k.sinav_id = s.id),
                (SELECT COUNT(*) FROM sinav_soru q WHERE q.sinav_id = s.id)
              FROM sinav s JOIN ders d ON d.id = s.ders_id ORDER BY s.id DESC",
@@ -120,7 +121,7 @@ impl Depo {
         ) = self
             .conn
             .query_row(
-                "SELECT s.ders_id, d.ad, s.ad, s.tarih, s.sure_dakika, s.kapak_json, s.sik_sayisi, s.olusturma
+                "SELECT s.ders_id, COALESCE(s.ders_ad, d.ad), s.ad, s.tarih, s.sure_dakika, s.kapak_json, s.sik_sayisi, s.olusturma
                  FROM sinav s JOIN ders d ON d.id = s.ders_id WHERE s.id = ?1",
                 [id],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),

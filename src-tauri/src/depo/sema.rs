@@ -2,8 +2,9 @@
 use rusqlite_migration::{Migrations, M};
 
 pub fn goc() -> Migrations<'static> {
-    Migrations::new(vec![M::up(
-        r#"
+    Migrations::new(vec![
+        M::up(
+            r#"
 CREATE TABLE ders (
   id INTEGER PRIMARY KEY,
   ad TEXT NOT NULL UNIQUE,
@@ -83,7 +84,15 @@ CREATE TABLE ayar (
   deger TEXT NOT NULL
 );
 "#,
-    )])
+        ),
+        // 2: sınav, ders adını kayıt anındaki haliyle saklar (ders sonradan yeniden adlandırılabilir).
+        M::up(
+            r#"
+ALTER TABLE sinav ADD COLUMN ders_ad TEXT;
+UPDATE sinav SET ders_ad = (SELECT ad FROM ders WHERE ders.id = sinav.ders_id);
+"#,
+        ),
+    ])
 }
 
 #[cfg(test)]

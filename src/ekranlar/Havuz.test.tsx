@@ -17,6 +17,8 @@ const depo = vi.hoisted(() => ({
   soruListele: vi.fn(),
   soruSil: vi.fn(),
   soruKaydet: vi.fn(),
+  dersYenidenAdlandir: vi.fn(),
+  konuYenidenAdlandir: vi.fn(),
 }));
 vi.mock("../lib/depo", () => depo);
 
@@ -74,6 +76,37 @@ describe("Havuz", () => {
     await userEvent.click(within(kartlar()[0]).getByRole("button", { name: "Sil" }));
     expect(onay).toHaveBeenCalledTimes(2);
     expect(depo.soruSil).toHaveBeenCalledWith(1);
+  });
+
+  it("dersin ve konunun adı değiştirilebilir", async () => {
+    depo.dersYenidenAdlandir.mockResolvedValue(undefined);
+    depo.konuYenidenAdlandir.mockResolvedValue(undefined);
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+    await userEvent.click(screen.getByRole("button", { name: "Dersin adını değiştir" }));
+    const kutu = screen.getByLabelText("Yeni ad");
+    expect(kutu).toHaveValue("Anatomi");
+    await userEvent.clear(kutu);
+    await userEvent.type(kutu, "Anatomi I");
+    await userEvent.click(screen.getByRole("button", { name: "Adı kaydet" }));
+    expect(depo.dersYenidenAdlandir).toHaveBeenCalledWith(1, "Anatomi I");
+    expect(await screen.findByRole("option", { name: "Anatomi I" })).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Konu süzgeci"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Konunun adını değiştir" }));
+    await userEvent.clear(screen.getByLabelText("Yeni ad"));
+    await userEvent.type(screen.getByLabelText("Yeni ad"), "Kas sistemi");
+    await userEvent.click(screen.getByRole("button", { name: "Adı kaydet" }));
+    expect(depo.konuYenidenAdlandir).toHaveBeenCalledWith(2, "Kas sistemi");
+  });
+
+  it("aynı adda ders hatası Türkçe gösterilir", async () => {
+    depo.dersEkle.mockRejectedValue(new Error("Bu adla bir kayıt zaten var."));
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+    await userEvent.type(screen.getByLabelText("Yeni ders adı"), "Anatomi");
+    await userEvent.click(screen.getByRole("button", { name: "Ders ekle" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Bu adla bir kayıt zaten var.");
   });
 
   it("hiç ders yoksa ders eklemeye yönlendirir", async () => {

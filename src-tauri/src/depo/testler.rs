@@ -251,3 +251,40 @@ fn dosyadaki_depo_yeniden_acilir() {
     let d = Depo::ac(&yol).unwrap();
     assert_eq!(d.ders_listele().unwrap()[0].ad, "Fizyoloji");
 }
+
+#[test]
+fn ayni_ad_turkce_hata_verir() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let hata = d.ders_ekle("Anatomi").unwrap_err();
+    assert!(matches!(hata, DepoHata::AyniAd), "{hata:?}");
+    assert_eq!(hata.to_string(), "Bu adla bir kayıt zaten var.");
+    d.konu_ekle(ders.id, "Kemikler").unwrap();
+    assert!(matches!(d.konu_ekle(ders.id, "Kemikler"), Err(DepoHata::AyniAd)));
+}
+
+#[test]
+fn ders_ve_konu_yeniden_adlandirilir() {
+    let d = depo();
+    let ders = d.ders_ekle("tıbbi biyoloji").unwrap();
+    d.ders_ekle("Anatomi").unwrap();
+    d.ders_yeniden_adlandir(ders.id, " Tıbbi Biyoloji ").unwrap();
+    assert!(d.ders_listele().unwrap().iter().any(|x| x.id == ders.id && x.ad == "Tıbbi Biyoloji"));
+    assert!(matches!(d.ders_yeniden_adlandir(ders.id, " "), Err(DepoHata::BosAd)));
+    assert!(matches!(d.ders_yeniden_adlandir(ders.id, "Anatomi"), Err(DepoHata::AyniAd)));
+    assert!(matches!(d.ders_yeniden_adlandir(999, "X"), Err(DepoHata::Bulunamadi)));
+    let konu = d.konu_ekle(ders.id, "hücre").unwrap();
+    d.konu_yeniden_adlandir(konu.id, "Hücre").unwrap();
+    assert_eq!(d.konu_listele(ders.id).unwrap()[0].ad, "Hücre");
+}
+
+#[test]
+fn sinav_ders_adini_kayit_aninda_saklar() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let s1 = d.soru_kaydet(&soru_girdi(ders.id, "a", 5)).unwrap();
+    let id = d.sinav_kaydet(&sinav_girdi(&d, ders.id, &[s1])).unwrap();
+    d.ders_yeniden_adlandir(ders.id, "Anatomi II").unwrap();
+    assert_eq!(d.sinav_getir(id).unwrap().ders_ad, "Anatomi");
+    assert_eq!(d.sinav_listele().unwrap()[0].ders_ad, "Anatomi");
+}

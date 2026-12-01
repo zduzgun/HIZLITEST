@@ -16,6 +16,8 @@ export const dersListele = () => cagir<Ders[]>("ders_listele");
 export const dersEkle = (ad: string) => cagir<Ders>("ders_ekle", { ad });
 export const konuListele = (dersId: number) => cagir<Konu[]>("konu_listele", { dersId });
 export const konuEkle = (dersId: number, ad: string) => cagir<Konu>("konu_ekle", { dersId, ad });
+export const dersYenidenAdlandir = (id: number, ad: string) => cagir<void>("ders_yeniden_adlandir", { id, ad });
+export const konuYenidenAdlandir = (id: number, ad: string) => cagir<void>("konu_yeniden_adlandir", { id, ad });
 export const soruListele = (dersId: number, sikSayisi?: 4 | 5) =>
   cagir<Soru[]>("soru_listele", { dersId, sikSayisi: sikSayisi ?? null });
 export const soruKaydet = (girdi: SoruGirdi) => cagir<number>("soru_kaydet", { girdi });

@@ -40,6 +40,16 @@ pub fn konu_ekle(depo: State<'_, DepoDurumu>, ders_id: i64, ad: String) -> Cevap
 }
 
 #[tauri::command]
+pub fn ders_yeniden_adlandir(depo: State<'_, DepoDurumu>, id: i64, ad: String) -> Cevap<()> {
+    ile(&depo, |d| d.ders_yeniden_adlandir(id, &ad))
+}
+
+#[tauri::command]
+pub fn konu_yeniden_adlandir(depo: State<'_, DepoDurumu>, id: i64, ad: String) -> Cevap<()> {
+    ile(&depo, |d| d.konu_yeniden_adlandir(id, &ad))
+}
+
+#[tauri::command]
 pub fn soru_listele(depo: State<'_, DepoDurumu>, ders_id: i64, sik_sayisi: Option<u8>) -> Cevap<Vec<Soru>> {
     ile(&depo, |d| d.soru_listele(ders_id, sik_sayisi))
 }

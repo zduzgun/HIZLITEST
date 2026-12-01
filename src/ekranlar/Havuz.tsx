@@ -1,6 +1,8 @@
 // Soru havuzu: ders ve konu yönetimi, soru listesi, arama, düzenleme ve silme.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { dersEkle, dersListele, konuEkle, konuListele, soruListele, soruSil } from "../lib/depo";
+import {
+  dersEkle, dersListele, dersYenidenAdlandir, konuEkle, konuListele, konuYenidenAdlandir, soruListele, soruSil,
+} from "../lib/depo";
 import { guvenliHtml } from "../lib/guvenli-html";
 import type { Ders, Konu, Soru } from "../lib/tipler";
 import SoruDuzenle from "./SoruDuzenle";
@@ -24,6 +26,8 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
   const [yeniDers, setYeniDers] = useState("");
   const [yeniKonu, setYeniKonu] = useState("");
   const [hata, setHata] = useState<string | null>(null);
+  /** Adı değiştirilen kayıt: ders ya da konu. */
+  const [adDegisen, setAdDegisen] = useState<{ tur: "ders" | "konu"; id: number; ad: string } | null>(null);
 
   const hataYakala = (e: unknown) => setHata(e instanceof Error ? e.message : String(e));
 
@@ -84,6 +88,24 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
     }
   }
 
+  async function adiKaydet() {
+    if (!adDegisen) return;
+    try {
+      const yeni = adDegisen.ad.trim();
+      if (adDegisen.tur === "ders") {
+        await dersYenidenAdlandir(adDegisen.id, yeni);
+        setDersler((x) => (x ?? []).map((d) => (d.id === adDegisen.id ? { ...d, ad: yeni } : d)));
+      } else {
+        await konuYenidenAdlandir(adDegisen.id, yeni);
+        setKonular((x) => x.map((k) => (k.id === adDegisen.id ? { ...k, ad: yeni } : k)));
+      }
+      setAdDegisen(null);
+      setHata(null);
+    } catch (e) {
+      hataYakala(e);
+    }
+  }
+
   async function sil(s: Soru) {
     if (!window.confirm("Bu soru havuzdan silinsin mi? Daha önce basılmış sınavlar etkilenmez.")) return;
     try {
@@ -107,6 +129,15 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
             </select>
           </label>
         )}
+        {dersId !== null && (
+          <button
+            type="button"
+            onClick={() => setAdDegisen({ tur: "ders", id: dersId, ad: dersler?.find((d) => d.id === dersId)?.ad ?? "" })}
+            className="rounded border px-2 py-1 text-sm"
+          >
+            Dersin adını değiştir
+          </button>
+        )}
         <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void dersiEkle(); }}>
           <input aria-label="Yeni ders adı" placeholder="Yeni ders" value={yeniDers} onChange={(e) => setYeniDers(e.target.value)} className="rounded border px-2 py-1 text-sm" />
           <button type="submit" disabled={!yeniDers.trim()} className="rounded border px-2 py-1 text-sm disabled:opacity-40">Ders ekle</button>
@@ -119,6 +150,15 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
         )}
       </div>
 
+      {adDegisen && (
+        <form className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm" onSubmit={(e) => { e.preventDefault(); void adiKaydet(); }}>
+          <span>{adDegisen.tur === "ders" ? "Dersin" : "Konunun"} yeni adı:</span>
+          <input aria-label="Yeni ad" value={adDegisen.ad} onChange={(e) => setAdDegisen({ ...adDegisen, ad: e.target.value })} className="rounded border px-2 py-1" />
+          <button type="submit" disabled={!adDegisen.ad.trim()} className="rounded bg-teal-700 px-3 py-1 text-white disabled:opacity-40">Adı kaydet</button>
+          <button type="button" onClick={() => setAdDegisen(null)} className="rounded border px-3 py-1">Vazgeç</button>
+          <span className="text-slate-500">Daha önce kaydedilmiş sınavlar eski adla basılmaya devam eder.</span>
+        </form>
+      )}
       {hata && <p role="alert" className="text-sm text-red-700">{hata}</p>}
       {dersler && dersler.length === 0 && <p className="text-slate-600">Önce bir ders ekleyin.</p>}
 
@@ -144,6 +184,15 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
               <option value="">Tüm konular</option>
               {konular.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
             </select>
+            {konuSuzgec !== null && (
+              <button
+                type="button"
+                onClick={() => setAdDegisen({ tur: "konu", id: konuSuzgec, ad: konuAdi(konuSuzgec) })}
+                className="rounded border px-2 py-1 text-sm"
+              >
+                Konunun adını değiştir
+              </button>
+            )}
             <input aria-label="Soru ara" placeholder="Soru kökünde ara" value={arama} onChange={(e) => setArama(e.target.value)} className="rounded border px-2 py-1 text-sm" />
             <span className="text-sm text-slate-500">{gorunen.length} / {sorular.length} soru</span>
           </div>

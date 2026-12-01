@@ -56,6 +56,8 @@ pub fn run() {
             komutlar::ders_ekle,
             komutlar::konu_listele,
             komutlar::konu_ekle,
+            komutlar::ders_yeniden_adlandir,
+            komutlar::konu_yeniden_adlandir,
             komutlar::soru_listele,
             komutlar::soru_kaydet,
             komutlar::soru_sil,

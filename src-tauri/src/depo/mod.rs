@@ -24,6 +24,8 @@ pub enum DepoHata {
     SikSayisi,
     #[error("Ad boş olamaz.")]
     BosAd,
+    #[error("Bu adla bir kayıt zaten var.")]
+    AyniAd,
     #[error("Kitapçık kaydı tutarsız: {0}")]
     GecersizKitapcik(String),
     #[error("Kayıt bulunamadı.")]
@@ -37,6 +39,14 @@ pub enum DepoHata {
 }
 
 pub type Sonuc<T> = Result<T, DepoHata>;
+
+/// Benzersizlik kısıtı ihlalini Türkçe `AyniAd` hatasına çevirir.
+pub(crate) fn ad_hatasi(e: rusqlite::Error) -> DepoHata {
+    match &e {
+        rusqlite::Error::SqliteFailure(f, _) if f.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE => DepoHata::AyniAd,
+        _ => DepoHata::Veritabani(e),
+    }
+}
 
 pub struct Depo {
     pub(crate) conn: Connection,
