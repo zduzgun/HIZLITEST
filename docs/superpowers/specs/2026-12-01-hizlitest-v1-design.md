@@ -108,7 +108,7 @@ Taşınmayanlar: Supabase, sunucu uçları, roller, kurul, UÇEP, optik, madde a
 - `soru_grubu` (ders, ortak metin HTML'i, resimler): nadir kullanılan ortak metin/şekil grupları
 - `soru` (ders, konu, kök metni, kök HTML, şık sayısı, `siklari_karistirma` bayrağı, grup ve grup içi sıra (boş olabilir), oluşturma ve güncelleme zamanı)
 - `secenek` (soru, sıra, metin HTML'i, doğru mu)
-- `gorsel` (soru, içerik blob, tür)
+- Resimler ayrı tabloda değil, kök ve ortak metin HTML'inin içinde `data:` adresi olarak saklanır (uygulama planında sadeleştirildi; amaç aynı: her şey tek veritabanı dosyasında, yedek tek dosya).
 - `sinav` (ders, ad, tarih, süre, kapak alanları, şık sayısı, kitapçık sayısı, oluşturma zamanı)
 - `sinav_soru` (sınav, sıra, kaynak soru, **soru içeriğinin anlık kopyası**: kök HTML, şıklar, doğru şık, resimler)
 - `kitapcik` (sınav, harf)
