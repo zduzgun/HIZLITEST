@@ -1,9 +1,44 @@
+use rusqlite::OptionalExtension;
+
 use super::tipler::KapakAlanlari;
 use super::{Depo, Sonuc};
 
-pub fn varsayilan_kapak() -> KapakAlanlari { todo!() }
+const KAPAK: &str = "kapak";
+
+/// Diş Hekimliği 1-2 için varsayılan kapak. {N} şık sayısı, {S} süre (dakika) ile doldurulur.
+pub fn varsayilan_kapak() -> KapakAlanlari {
+    KapakAlanlari {
+        ust_satirlar: vec!["T.C.".into(), "GİRESUN ÜNİVERSİTESİ".into(), "DİŞ HEKİMLİĞİ FAKÜLTESİ".into()],
+        sinav_adi: String::new(),
+        tarih: String::new(),
+        sure_dakika: 60,
+        yonergeler: vec![
+            "Kitapçık türünüzü cevap kâğıdına işaretleyiniz.".into(),
+            "Her sorunun {N} seçeneği vardır, yalnız biri doğrudur.".into(),
+            "Cevaplarınızı cevap kâğıdına kurşun kalemle işaretleyiniz.".into(),
+            "Sınav süresi {S} dakikadır.".into(),
+        ],
+    }
+}
 
 impl Depo {
-    pub fn ayar_getir(&self) -> Sonuc<KapakAlanlari> { todo!() }
-    pub fn ayar_kaydet(&self, _k: &KapakAlanlari) -> Sonuc<()> { todo!() }
+    pub fn ayar_getir(&self) -> Sonuc<KapakAlanlari> {
+        let deger: Option<String> = self
+            .conn
+            .query_row("SELECT deger FROM ayar WHERE anahtar = ?1", [KAPAK], |r| r.get(0))
+            .optional()?;
+        match deger {
+            Some(json) => Ok(serde_json::from_str(&json)?),
+            None => Ok(varsayilan_kapak()),
+        }
+    }
+
+    pub fn ayar_kaydet(&self, k: &KapakAlanlari) -> Sonuc<()> {
+        self.conn.execute(
+            "INSERT INTO ayar (anahtar, deger) VALUES (?1, ?2)
+             ON CONFLICT(anahtar) DO UPDATE SET deger = excluded.deger",
+            (KAPAK, serde_json::to_string(k)?),
+        )?;
+        Ok(())
+    }
 }

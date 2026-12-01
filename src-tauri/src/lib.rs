@@ -1,6 +1,7 @@
 pub mod depo;
 pub mod emf;
 pub mod pdf;
+pub mod veri_klasoru;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
