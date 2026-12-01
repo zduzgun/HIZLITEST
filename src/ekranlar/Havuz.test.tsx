@@ -140,6 +140,18 @@ describe("Havuz", () => {
     expect(depo.grupOlustur).toHaveBeenCalledWith(1, "<p>Vaka</p>", [1, 3]);
   });
 
+  it("grup sırası tıklama sırası değil, listedeki sıradır", async () => {
+    depo.grupOlustur.mockResolvedValue(5);
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+    await userEvent.click(screen.getByRole("button", { name: "Grup yap" }));
+    await userEvent.click(screen.getByLabelText("Gruba al: soru 3"));
+    await userEvent.click(screen.getByLabelText("Gruba al: soru 1"));
+    await userEvent.type(screen.getByLabelText("Ortak metin"), "<p>Vaka</p>");
+    await userEvent.click(screen.getByRole("button", { name: "Grubu oluştur" }));
+    expect(depo.grupOlustur).toHaveBeenCalledWith(1, "<p>Vaka</p>", [1, 3]);
+  });
+
   it("grup üyesinde rozet ve 'Grubu çöz' görünür", async () => {
     depo.soruListele.mockResolvedValue([
       { ...soru(1, 1, "Vaka sorusu bir"), grupId: 7, grupSira: 0, grupOrtakHtml: "<p>Ortak vaka</p>" },

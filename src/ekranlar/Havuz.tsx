@@ -1,15 +1,15 @@
-// Soru havuzu: ders ve konu yönetimi, soru listesi, arama, düzenleme ve silme.
+// Soru havuzu: ders ve konu yönetimi, soru listesi, arama, düzenleme, silme ve gruplama.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  dersEkle, dersListele, dersYenidenAdlandir, grupCoz, grupOlustur, konuEkle, konuListele, konuYenidenAdlandir,
-  soruListele, soruSil,
-} from "../lib/depo";
-import ZenginMetin from "../bilesenler/ZenginMetin";
-import AktarmaPaneli from "./AktarmaPaneli";
-import { guvenliHtml } from "../lib/guvenli-html";
+import { dersEkle, dersListele, dersYenidenAdlandir, konuEkle, konuListele, konuYenidenAdlandir, soruListele, soruSil } from "../lib/depo";
+import { hataMetni } from "../lib/metinler";
 import type { Ders, Konu, Soru } from "../lib/tipler";
-import SoruDuzenle, { bosMu } from "./SoruDuzenle";
-import { hataMetni, kullanimEtiketi } from "../lib/metinler";
+import AktarmaPaneli from "./AktarmaPaneli";
+import SoruDuzenle from "./SoruDuzenle";
+import AdDegistirFormu, { type AdDegisen } from "./havuz/AdDegistirFormu";
+import DersCubugu from "./havuz/DersCubugu";
+import GrupPaneli from "./havuz/GrupPaneli";
+import SoruKarti from "./havuz/SoruKarti";
+import { useGrupKipi } from "./havuz/useGrupKipi";
 
 const kucukHarf = (s: string) => s.toLocaleLowerCase("tr");
 const duzMetin = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -26,13 +26,9 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
   const [yeniKonu, setYeniKonu] = useState("");
   const [hata, setHata] = useState<string | null>(null);
   /** Adı değiştirilen kayıt: ders ya da konu. */
-  const [adDegisen, setAdDegisen] = useState<{ tur: "ders" | "konu"; id: number; ad: string } | null>(null);
+  const [adDegisen, setAdDegisen] = useState<AdDegisen | null>(null);
   const [aktarmaAcik, setAktarmaAcik] = useState(false);
   const [bilgi, setBilgi] = useState<string | null>(null);
-  /** Grup yapma kipi: seçilen soru kimlikleri (liste sırasıyla) ve ortak metin. */
-  const [grupKipi, setGrupKipi] = useState(false);
-  const [grupSecim, setGrupSecim] = useState<number[]>([]);
-  const [grupMetni, setGrupMetni] = useState("");
 
   const hataYakala = (e: unknown) => setHata(hataMetni(e));
 
@@ -55,6 +51,15 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
       hataYakala(e);
     }
   }, [dersId]);
+
+  const grup = useGrupKipi(
+    dersId,
+    (b) => {
+      if (b) setBilgi(b);
+      void yenile();
+    },
+    hataYakala,
+  );
 
   useEffect(() => {
     setKonuSuzgec(null);
@@ -111,35 +116,6 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
     }
   }
 
-  function grupKipiniKapat() {
-    setGrupKipi(false);
-    setGrupSecim([]);
-    setGrupMetni("");
-  }
-
-  async function grubuOlustur() {
-    if (dersId === null) return;
-    try {
-      const sirali = gorunen.filter((s) => grupSecim.includes(s.id)).map((s) => s.id);
-      await grupOlustur(dersId, grupMetni, sirali);
-      grupKipiniKapat();
-      setBilgi("Grup kuruldu. Sınavda bu sorular birlikte ve bu sırayla basılır.");
-      void yenile();
-    } catch (e) {
-      hataYakala(e);
-    }
-  }
-
-  async function grubuCoz(grupId: number) {
-    if (!window.confirm("Grup dağıtılsın mı? Sorular havuzda kalır, ortak metin silinir.")) return;
-    try {
-      await grupCoz(grupId);
-      void yenile();
-    } catch (e) {
-      hataYakala(e);
-    }
-  }
-
   async function sil(s: Soru) {
     if (!window.confirm("Bu soru havuzdan silinsin mi? Daha önce basılmış sınavlar etkilenmez.")) return;
     try {
@@ -154,44 +130,26 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        {dersler && dersler.length > 0 && (
-          <label className="text-sm">
-            Ders
-            <select aria-label="Ders" value={dersId ?? ""} onChange={(e) => setDersId(Number(e.target.value))} className="ml-2 rounded border px-2 py-1">
-              {dersler.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
-            </select>
-          </label>
-        )}
-        {dersId !== null && (
-          <button
-            type="button"
-            onClick={() => setAdDegisen({ tur: "ders", id: dersId, ad: dersler?.find((d) => d.id === dersId)?.ad ?? "" })}
-            className="rounded border px-2 py-1 text-sm"
-          >
-            Dersin adını değiştir
-          </button>
-        )}
-        <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void dersiEkle(); }}>
-          <input aria-label="Yeni ders adı" placeholder="Yeni ders" value={yeniDers} onChange={(e) => setYeniDers(e.target.value)} className="rounded border px-2 py-1 text-sm" />
-          <button type="submit" disabled={!yeniDers.trim()} className="rounded border px-2 py-1 text-sm disabled:opacity-40">Ders ekle</button>
-        </form>
-        {dersId !== null && (
-          <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void konuyuEkle(); }}>
-            <input aria-label="Yeni konu adı" placeholder="Yeni konu" value={yeniKonu} onChange={(e) => setYeniKonu(e.target.value)} className="rounded border px-2 py-1 text-sm" />
-            <button type="submit" disabled={!yeniKonu.trim()} className="rounded border px-2 py-1 text-sm disabled:opacity-40">Konu ekle</button>
-          </form>
-        )}
-      </div>
+      <DersCubugu
+        dersler={dersler}
+        dersId={dersId}
+        onDersSec={setDersId}
+        onDersAdiniDegistir={() => dersId !== null && setAdDegisen({ tur: "ders", id: dersId, ad: dersler?.find((d) => d.id === dersId)?.ad ?? "" })}
+        yeniDers={yeniDers}
+        onYeniDers={setYeniDers}
+        onDersEkle={() => void dersiEkle()}
+        yeniKonu={yeniKonu}
+        onYeniKonu={setYeniKonu}
+        onKonuEkle={() => void konuyuEkle()}
+      />
 
       {adDegisen && (
-        <form className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm" onSubmit={(e) => { e.preventDefault(); void adiKaydet(); }}>
-          <span>{adDegisen.tur === "ders" ? "Dersin" : "Konunun"} yeni adı:</span>
-          <input aria-label="Yeni ad" value={adDegisen.ad} onChange={(e) => setAdDegisen({ ...adDegisen, ad: e.target.value })} className="rounded border px-2 py-1" />
-          <button type="submit" disabled={!adDegisen.ad.trim()} className="rounded bg-teal-700 px-3 py-1 text-white disabled:opacity-40">Adı kaydet</button>
-          <button type="button" onClick={() => setAdDegisen(null)} className="rounded border px-3 py-1">Vazgeç</button>
-          <span className="text-slate-500">Daha önce kaydedilmiş sınavlar eski adla basılmaya devam eder.</span>
-        </form>
+        <AdDegistirFormu
+          kayit={adDegisen}
+          onAd={(ad) => setAdDegisen({ ...adDegisen, ad })}
+          onKaydet={() => void adiKaydet()}
+          onVazgec={() => setAdDegisen(null)}
+        />
       )}
       {hata && <p role="alert" className="text-sm text-red-700">{hata}</p>}
       {bilgi && <p className="text-sm text-teal-800">{bilgi}</p>}
@@ -223,16 +181,14 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
         </section>
       )}
 
-      {dersId !== null && grupKipi && (
-        <section className="space-y-2 rounded border border-teal-200 bg-teal-50/40 p-3 text-sm">
-          <p className="font-medium">Grup yap: aşağıdan en az iki soru seçin ve ortak metni (vaka, şekil, tablo) yazın.</p>
-          <ZenginMetin etiket="Ortak metin" deger={grupMetni} onDegis={setGrupMetni} />
-          <div className="flex items-center gap-2">
-            <span>{grupSecim.length} soru seçili</span>
-            <button type="button" disabled={grupSecim.length < 2 || bosMu(grupMetni)} onClick={() => void grubuOlustur()} className="rounded bg-teal-700 px-3 py-1 text-white disabled:opacity-40">Grubu oluştur</button>
-            <button type="button" onClick={grupKipiniKapat} className="rounded border px-3 py-1">Vazgeç</button>
-          </div>
-        </section>
+      {dersId !== null && grup.acik && (
+        <GrupPaneli
+          secimSayisi={grup.secim.length}
+          metin={grup.metin}
+          onMetin={grup.setMetin}
+          onOlustur={() => void grup.olustur(gorunen)}
+          onVazgec={grup.kapat}
+        />
       )}
 
       {dersId !== null && duzenlenen === null && !aktarmaAcik && (
@@ -240,7 +196,7 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setDuzenlenen("yeni")} className="rounded bg-teal-700 px-3 py-1.5 text-white">Yeni soru</button>
             <button type="button" onClick={() => { setBilgi(null); setAktarmaAcik(true); }} className="rounded border border-teal-700 px-3 py-1.5 text-teal-800">Word'den aktar</button>
-            {!grupKipi && <button type="button" onClick={() => setGrupKipi(true)} className="rounded border px-3 py-1.5 text-sm">Grup yap</button>}
+            {!grup.acik && <button type="button" onClick={grup.ac} className="rounded border px-3 py-1.5 text-sm">Grup yap</button>}
             <select aria-label="Konu süzgeci" value={konuSuzgec ?? ""} onChange={(e) => setKonuSuzgec(e.target.value ? Number(e.target.value) : null)} className="rounded border px-2 py-1 text-sm">
               <option value="">Tüm konular</option>
               {konular.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
@@ -260,36 +216,18 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
 
           <div className="space-y-2">
             {gorunen.map((s, i) => (
-              <article key={s.id} className={`rounded border bg-white p-3 ${s.grupId !== null ? "border-teal-300" : "border-slate-200"}`}>
-                {grupKipi && s.grupId === null && (
-                  <label className="mb-1 flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      aria-label={`Gruba al: soru ${i + 1}`}
-                      checked={grupSecim.includes(s.id)}
-                      onChange={(e) => setGrupSecim((x) => (e.target.checked ? [...x, s.id] : x.filter((y) => y !== s.id)))}
-                    />
-                    Gruba al
-                  </label>
-                )}
-                {s.grupId !== null && s.grupSira === 0 && s.grupOrtakHtml && (
-                  <div className="mb-2 rounded bg-teal-50 p-2 text-sm" dangerouslySetInnerHTML={{ __html: guvenliHtml(s.grupOrtakHtml) }} />
-                )}
-                <div className="mb-1 flex flex-wrap gap-2 text-xs text-slate-500">
-                  {s.grupId !== null && <span className="rounded bg-teal-700 px-1.5 text-white">Grup</span>}
-                  <span>{konuAdi(s.konuId)}</span>
-                  <span>{s.secenekler.length} şık</span>
-                  {kullanimEtiketi(s.sonKullanimSirasi) && <span className="text-amber-700">{kullanimEtiketi(s.sonKullanimSirasi)}</span>}
-                </div>
-                <div className="soru-onizleme" dangerouslySetInnerHTML={{ __html: guvenliHtml(s.kokHtml) }} />
-                <div className="mt-2 flex gap-2">
-                  <button type="button" onClick={() => setDuzenlenen(s)} className="rounded border px-2 py-0.5 text-sm">Düzenle</button>
-                  <button type="button" onClick={() => void sil(s)} className="rounded border border-red-200 px-2 py-0.5 text-sm text-red-700">Sil</button>
-                  {s.grupId !== null && (
-                    <button type="button" onClick={() => void grubuCoz(s.grupId!)} className="rounded border px-2 py-0.5 text-sm">Grubu çöz</button>
-                  )}
-                </div>
-              </article>
+              <SoruKarti
+                key={s.id}
+                soru={s}
+                sira={i + 1}
+                konuAdi={konuAdi(s.konuId)}
+                grupKipi={grup.acik}
+                grupSecili={grup.secim.includes(s.id)}
+                onGrupSec={(secili) => grup.sec(s.id, secili)}
+                onDuzenle={() => setDuzenlenen(s)}
+                onSil={() => void sil(s)}
+                onGrubuCoz={(g) => void grup.coz(g)}
+              />
             ))}
           </div>
         </>
