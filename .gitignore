@@ -1,0 +1,15 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Ortam ve kişisel dosyalar
+.env
+.env.*
+*.log
+
+# KVKK: gerçek öğrenci verisi ve gerçek sınav dosyaları depoya girmez
+*.dat
+*NotListesi*
+gercek-veri/
