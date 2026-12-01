@@ -113,6 +113,19 @@ Yalnız test eklenecek; üretim kodu değişmeyecek. Bir test kırmızı çıkar
    Doğrulama: `npx vitest run src/lib`.
 Kurallar: commit yapma, em dash kullanma. Son mesajda eklenen testleri ve sonuçları yaz; not kasasına yazmaya çalışma.
 
+**Sonuç:** Codex iki testi yazdı ama çalışma kopyasının git dizinini salt okunur sanıp depoyu `%TEMP%`'e klonladı ve bir yama bıraktı. Claude yamayı uyguladı (commit `fe7cb35`): cargo 56, Vitest 340 yeşil. Geçici klon silindi. `AGENTS.md`'ye "doğrudan bu çalışma ağacında düzenle, klon açma" kuralı eklendi.
+
+## Turun özeti
+- Yeni ortak yardımcılar: `metinler.ts`, `html-metin.ts`, `rastgele.ts`, `sinav-girdisi.ts`, `aktarim/kayit-plani.ts`, `baslatma.rs`.
+- Bölünen dosyalar: `src/ekranlar/havuz/`, `src/ekranlar/sinav/`, `YedekBolumu.tsx`, `depo/testler/`.
+- Satır sayıları: Havuz 303 → 237, Ayarlar 164 → 74, `lib.rs` 142 → 46.
+- İnceleme bulgularından iki gerçek hata düzeltildi (biri önceden de vardı).
+- Testler: Vitest 309 → 340, cargo 54 → 56.
+- Ertelenenler:
+  - AktarmaPaneli önizlemesinin alt bileşenlere bölünmesi;
+  - `sinavGirdisiHazirla`'nın üreteci parametre alması;
+  - çok dosyalı grup aktarımının ekran testi.
+
 ### Görev: agy aktarma planı refaktörü (Adım 2)
 Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde kuruluyor (satır 102 civarı), grup indeksleri ise `kaydet` içinde ayrıca hesaplanıyor. Bu ikisi tek bir saf işlevde birleşsin. Davranış değişmeyecek.
 1. Önce `src/lib/aktarim/kayit-plani.test.ts` yazılsın. İşlev: `kayitPlaniKur(kaynaklar)`. Her kaynağın biçimi: `{ sorular: OnizSoru[]; secili: boolean[]; grupSakla: Record<string, boolean> }`. Dönüş: `{ satirlar: { soru: OnizSoru; grupsuz: boolean }[]; gruplar: GrupTanimi[] }`. `GrupTanimi` `src/lib/depo.ts` içinde tanımlı. Testler şunları kapsasın:

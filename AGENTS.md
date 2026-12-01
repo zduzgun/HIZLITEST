@@ -33,3 +33,4 @@ Tasarım: `docs/superpowers/specs/2026-12-01-hizlitest-v1-design.md`. Planlar: `
 ## Ortak geliştirme
 - İş bölümü ve devir notları `docs/ortak-gelistirme.md` dosyasında tutulur. Her ajan bir işe başlarken orada kendi satırını açar, bitirince sonucunu (dal, commit, test sonucu) yazar.
 - Bir ajanın ürettiği değişikliği başka bir ajan inceler. İnceleme bulgusu dosya:satır, somut senaryo ve önerilen düzeltmeyle yazılır.
+- Görev verilen ajan doğrudan bu çalışma ağacındaki dosyaları düzenler. Ayrı bir klon, worktree ya da dal açmaz; commit ve dal işlerini görevi veren ajan yapar. Git dizini salt okunur görünüyorsa bu beklenen durumdur.
