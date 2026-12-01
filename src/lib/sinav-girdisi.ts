@@ -1,5 +1,6 @@
 // Sınav hazırlama formundan kaydedilecek sınav girdisini kurar: kapak, evrak soruları ve kitapçıklar.
 import { HARFLER, kitapciklariDerle } from "./kitapcik";
+import type { UretecFabrikasi } from "./kitapcik";
 import type { EvrakSoru, KapakAlanlari, SinavGirdi, Soru } from "./tipler";
 
 /** "2026-12-15" -> "15.12.2026" */
@@ -31,7 +32,7 @@ export type SinavFormu = {
   kitapcikSayisi: number;
 };
 
-export function sinavGirdisiHazirla(f: SinavFormu): SinavGirdi {
+export function sinavGirdisiHazirla(f: SinavFormu, rastgeleUret?: UretecFabrikasi): SinavGirdi {
   const ad = f.sinavAdi.trim();
   const sorular = f.secilenSorular.map(evrakSorusu);
   return {
@@ -42,6 +43,6 @@ export function sinavGirdisiHazirla(f: SinavFormu): SinavGirdi {
     kapak: { ...f.varsayilanKapak, sinavAdi: ad, tarih: turkceTarih(f.tarih), sureDakika: f.sureDakika },
     sikSayisi: f.sikSayisi,
     sorular,
-    kitapciklar: kitapciklariDerle(sorular, [...HARFLER.slice(0, f.kitapcikSayisi)]),
+    kitapciklar: kitapciklariDerle(sorular, [...HARFLER.slice(0, f.kitapcikSayisi)], rastgeleUret),
   };
 }

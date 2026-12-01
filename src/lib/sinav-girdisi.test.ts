@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mulberry32 } from "./rastgele";
 import { sinavGirdisiHazirla } from "./sinav-girdisi";
+import type { SinavFormu } from "./sinav-girdisi";
 import type { KapakAlanlari, Soru } from "./tipler";
 
 const kapak: KapakAlanlari = {
@@ -19,7 +21,7 @@ function soru(id: number, grupId: number | null = null, grupSira: number | null 
 }
 
 describe("sinavGirdisiHazirla", () => {
-  const girdi = sinavGirdisiHazirla({
+  const form: SinavFormu = {
     dersId: 4,
     sinavAdi: "  Ara Sınav  ",
     tarih: "2026-12-15",
@@ -28,7 +30,8 @@ describe("sinavGirdisiHazirla", () => {
     sikSayisi: 4,
     secilenSorular: [soru(1), soru(2, 7, 0), soru(3, 7, 1)],
     kitapcikSayisi: 2,
-  });
+  };
+  const girdi = sinavGirdisiHazirla(form);
 
   it("sınav adı kırpılır, kapak tarihi gün.ay.yıl olur, süre ve diğer kapak alanları korunur", () => {
     expect(girdi.ad).toBe("Ara Sınav");
@@ -51,5 +54,19 @@ describe("sinavGirdisiHazirla", () => {
   it("istenen sayıda kitapçık A'dan başlayarak derlenir", () => {
     expect(girdi.kitapciklar.map((k) => k.harf)).toEqual(["A", "B"]);
     expect(girdi.kitapciklar.every((k) => k.ogeler.length === 3)).toBe(true);
+  });
+
+  it("aynı tohumla aynı kitapçıkları üretir, farklı tohumla soru sırası değişir", () => {
+    const uretecFabrikasi = vi.fn(() => mulberry32(1));
+    const ilk = sinavGirdisiHazirla(form, uretecFabrikasi).kitapciklar;
+    const tekrar = sinavGirdisiHazirla(form, uretecFabrikasi).kitapciklar;
+
+    expect(uretecFabrikasi).toHaveBeenCalledTimes(form.kitapcikSayisi * 2);
+    expect(tekrar).toEqual(ilk);
+
+    const farkli = sinavGirdisiHazirla(form, () => mulberry32(7)).kitapciklar;
+    expect(farkli.map((k) => k.ogeler.map((o) => o.soruSira))).not.toEqual(
+      ilk.map((k) => k.ogeler.map((o) => o.soruSira)),
+    );
   });
 });
