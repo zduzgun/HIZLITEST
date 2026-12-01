@@ -73,6 +73,24 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
   - açılış kodu `baslatma.rs`'e taşındı (`lib.rs` 142 satırdan 46'ya indi);
   - testler `depo/testler/` altında dört dosyaya ayrıldı.
   Claude doğruladı: cargo 55 yeşil, uyarı yok. Not: test adlarının yolu değişmesin diye konu dosyaları `include!` ile bağlandı.
+- Claude: `bosMu`/`duzMetin` → `src/lib/html-metin.ts`, `mulberry32`/`karistir` → `src/lib/rastgele.ts` (agy önerisi 3). Agy bunları `guvenli-html.ts`'e koymayı önermişti; saf metin işlevleri DOMPurify'a bağımlı olmasın diye ayrı dosya seçildi. SinavHazirla `ilkYukleme` artık `useRef`. Commit `f3a8d4f`.
+- Claude: YedekBolumu ayrı dosyada, test taklitleri tamamlandı (agy önerisi 1). Commit `ceb81f5`.
+- Codex: `ile_mut` ve ayar okuma/yazma yardımcıları (agy önerisi 5). Commit `bfe8349`, cargo 55 yeşil.
+- Codex: aktarımda kullanılmayan kod kaldırıldı; Word doğrulaması ve HTML kaçışı tek yerde (agy önerisi 4). Commit `8363707`.
+- agy: `kayitPlaniKur` ve `grupBasligiGosterilir` saf işlevleri, 7 test (Codex önerisi 2). Commit `6342fb0`, Vitest 334 yeşil.
+- Kalan: AktarmaPaneli önizlemesinin alt bileşenlere bölünmesi (agy önerisi 2'nin ikinci yarısı).
+
+### Görev: çapraz inceleme (salt okuma)
+Bakılacak noktalar:
+- refaktörün davranışı değiştirip değiştirmediği;
+- test kapsamındaki boşluklar;
+- hatalar;
+- arayüz metinlerinde değişiklik;
+- em dash;
+- kapsam dışı değişiklik.
+Her bulgu şu bilgilerle yazılsın: `dosya:satır`, somut senaryo, önem (kritik / önemli / küçük), önerilen düzeltme. Türkçe, en fazla 500 kelime. Bulgu yoksa "bulgu yok" yazılsın.
+- **Codex** Claude ve agy'nin işlerini inceler: `92fdeee a0f76e2 7e9f5bc e78c677 f3a8d4f ceb81f5 6342fb0` (`git show` ile).
+- **agy** Codex'in işlerini inceler: `6d7bf89 bfe8349 8363707`. Fark, Claude'un verdiği diff dosyasındadır.
 
 ### Görev: agy aktarma planı refaktörü (Adım 2)
 Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde kuruluyor (satır 102 civarı), grup indeksleri ise `kaydet` içinde ayrıca hesaplanıyor. Bu ikisi tek bir saf işlevde birleşsin. Davranış değişmeyecek.
