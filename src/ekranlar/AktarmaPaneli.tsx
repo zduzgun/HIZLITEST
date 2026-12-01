@@ -3,8 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import ZenginMetin from "../bilesenler/ZenginMetin";
 import { htmliOku, wordDosyasiniOku, type DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
 import { onizdenSoruGirdisi } from "../lib/aktarim/kayda-cevir";
+import { aralikAnahtari, grupBasligiGosterilir, kayitPlaniKur } from "../lib/aktarim/kayit-plani";
 import { aktarilabilirSoru, dogruSeciminiUygula, sikSabitliginiUygula, type OnizSoru } from "../lib/aktarim/soru-aktarim-onizleme";
-import { resimPngYap, sorulariTopluKaydet, type GrupTanimi } from "../lib/depo";
+import { resimPngYap, sorulariTopluKaydet } from "../lib/depo";
 import { guvenliHtml, kacisla } from "../lib/guvenli-html";
 import { HARFLER } from "../lib/kitapcik";
 import type { Konu } from "../lib/tipler";
@@ -26,8 +27,6 @@ type Kaynak = {
   /** Ortak metin aralığı ("ilk-son") -> grup olarak saklansın mı (varsayılan evet). */
   grupSakla: Record<string, boolean>;
 };
-
-const aralikAnahtari = (s: OnizSoru) => (s.ortak ? `${s.ortak.ilk}-${s.ortak.son}` : null);
 
 function kaynakYap(anahtar: string, sonuc: Extract<DosyaOkumaSonucu, { ok: true }>): Kaynak {
   return {
@@ -100,40 +99,17 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
     setKaynaklar((liste) => liste.map((k, i) => (i === ki ? degis(k) : k)));
   }
 
-  /** Kaydedilecek sorular ve hangilerinin grup olarak saklanacağı. */
-  const plan = useMemo(() => {
-    const satirlar: { s: OnizSoru; grup: string | null; ortakHtml: string | null }[] = [];
-    kaynaklar.forEach((k, ki) => {
-      const seciliSayisi = new Map<string, number>();
-      k.sorular.forEach((s, si) => {
-        const a = aralikAnahtari(s);
-        if (a && k.secili[si] && aktarilabilirSoru(s)) seciliSayisi.set(a, (seciliSayisi.get(a) ?? 0) + 1);
-      });
-      k.sorular.forEach((s, si) => {
-        if (!k.secili[si] || !aktarilabilirSoru(s)) return;
-        const a = aralikAnahtari(s);
-        const grupta = a !== null && k.grupSakla[a] !== false && (seciliSayisi.get(a) ?? 0) >= 2;
-        satirlar.push({ s, grup: grupta ? `${ki}:${a}` : null, ortakHtml: grupta ? s.ortak!.html : null });
-      });
-    });
-    return satirlar;
-  }, [kaynaklar]);
+  /** Kaydedilecek sorular ve grup tanımları. */
+  const { satirlar, gruplar } = useMemo(() => kayitPlaniKur(kaynaklar), [kaynaklar]);
 
   async function kaydet() {
     setHata(null);
     setKaydediliyor(true);
     try {
       // Gruplar istekteki girdi sırasına göre tanımlanır; sorular ve gruplar Rust'ta tek işlemde yazılır.
-      const gruplar = new Map<string, GrupTanimi>();
-      plan.forEach((p, i) => {
-        if (!p.grup) return;
-        const g = gruplar.get(p.grup) ?? { ortakHtml: p.ortakHtml!, indeksler: [] };
-        g.indeksler.push(i);
-        gruplar.set(p.grup, g);
-      });
       const idler = await sorulariTopluKaydet(
-        plan.map((p) => onizdenSoruGirdisi(p.s, dersId, konuId, p.grup === null)),
-        [...gruplar.values()],
+        satirlar.map(({ soru, grupsuz }) => onizdenSoruGirdisi(soru, dersId, konuId, grupsuz)),
+        gruplar,
       );
       onBitti(idler.length);
     } catch (e) {
@@ -170,7 +146,7 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
       {kaynaklar.map((k, ki) => {
         const baslikId = `kaynak-${ki}`;
         const aktarilabilir = k.sorular.filter(aktarilabilirSoru).length;
-        const gosterilenAralik = new Set<string>();
+        const grupBasliklari = grupBasligiGosterilir(k.sorular);
         return (
           <section key={k.anahtar} aria-labelledby={baslikId} className="space-y-2">
             <h3 id={baslikId} className="font-semibold">
@@ -180,17 +156,15 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
             {k.sorular.length === 0 && <p className="text-sm text-slate-600">Bu dosyada numaralı soru bulunamadı.</p>}
             {k.sorular.map((s, si) => {
               const a = aralikAnahtari(s);
-              const grupBasi = a !== null && !gosterilenAralik.has(a);
-              if (a) gosterilenAralik.add(a);
               return (
                 <div key={`${s.no}-${si}`} className="space-y-2">
-                  {grupBasi && s.ortak && (
+                  {grupBasliklari[si] && s.ortak && a !== null && (
                     <div className="rounded border border-teal-200 bg-teal-50/50 p-2 text-sm">
                       <label className="flex items-center gap-2 font-medium">
                         <input
                           type="checkbox"
-                          checked={k.grupSakla[a!] !== false}
-                          onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, grupSakla: { ...x.grupSakla, [a!]: e.target.checked } }))}
+                          checked={k.grupSakla[a] !== false}
+                          onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, grupSakla: { ...x.grupSakla, [a]: e.target.checked } }))}
                           aria-label={`${s.ortak.ilk}-${s.ortak.son}. sorular grup olarak saklansın`}
                         />
                         {s.ortak.ilk}-{s.ortak.son}. sorular grup olarak saklansın (ortak metin bir kez basılır)
@@ -254,8 +228,8 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
             {konular.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
           </select>
         </label>
-        <button type="button" disabled={plan.length === 0 || kaydediliyor} onClick={() => void kaydet()} className="rounded bg-teal-700 px-4 py-1.5 text-white disabled:opacity-40">
-          Seçili {plan.length} soruyu havuza ekle
+        <button type="button" disabled={satirlar.length === 0 || kaydediliyor} onClick={() => void kaydet()} className="rounded bg-teal-700 px-4 py-1.5 text-white disabled:opacity-40">
+          Seçili {satirlar.length} soruyu havuza ekle
         </button>
         <button type="button" onClick={onKapat} className="rounded border px-4 py-1.5">Vazgeç</button>
       </div>
