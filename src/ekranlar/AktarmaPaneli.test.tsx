@@ -155,6 +155,30 @@ describe("AktarmaPaneli", () => {
     expect(depo.sorulariTopluKaydet.mock.calls[0][1]).toEqual([]);
   });
 
+  it("iki dosyada aynı aralık: tek soru kalan dosya grupsuz, diğeri kendi grubuyla kaydedilir", async () => {
+    const ortakA = { ilk: 1, son: 2, html: "<p>Vaka A</p>" };
+    const ortakB = { ilk: 1, son: 2, html: "<p>Vaka B</p>" };
+    oku.wordDosyasiniOku.mockImplementation(async (f: File) => {
+      if (f.name === "vaka1.docx") return sonuc("vaka1.docx", [
+        soru(1, 0, { ortak: ortakA, ortaksizKokHtml: "<p>A1</p>", kokHtml: "<p>Vaka A</p><p>A1</p>" }),
+        soru(2, 0, { ortak: ortakA, ortaksizKokHtml: "<p>A2</p>", kokHtml: "<p>Vaka A</p><p>A2</p>" }),
+      ]);
+      return sonuc("vaka2.docx", [
+        soru(1, 0, { ortak: ortakB, ortaksizKokHtml: "<p>B1</p>", kokHtml: "<p>Vaka B</p><p>B1</p>" }),
+        soru(2, 0, { ortak: ortakB, ortaksizKokHtml: "<p>B2</p>", kokHtml: "<p>Vaka B</p><p>B2</p>" }),
+      ]);
+    });
+    ciz();
+    await yukle(dosya("vaka1.docx"), dosya("vaka2.docx"));
+    const [birinci] = await screen.findAllByRole("region");
+    const [, a2] = within(birinci).getAllByRole("article");
+    await userEvent.click(within(a2).getByRole("checkbox", { name: /Aktar/ }));
+    await userEvent.click(kaydetDugmesi());
+    const [girdiler, gruplar] = depo.sorulariTopluKaydet.mock.calls[0];
+    expect(girdiler.map((g: { kokHtml: string }) => g.kokHtml)).toEqual(["<p>Vaka A</p><p>A1</p>", "<p>B1</p>", "<p>B2</p>"]);
+    expect(gruplar).toEqual([{ ortakHtml: "<p>Vaka B</p>", indeksler: [1, 2] }]);
+  });
+
   it("konuma bağlı şıklar sabit gelir, hoca değiştirebilir", async () => {
     oku.wordDosyasiniOku.mockResolvedValue(sonuc("bir.docx", [
       onizSoruYap({ no: 1, kok: "Kök", kokHtml: null, secenekler: ["a", "b", "c", "d", "Yukarıdakilerin hepsi"], dogruIndex: 4 }),
