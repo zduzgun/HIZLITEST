@@ -1,5 +1,5 @@
 // Word havuzu: birden çok Word dosyası ya da yapıştırılan metin -> önizleme -> onaylanan sorular havuza.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import ZenginMetin from "../bilesenler/ZenginMetin";
 import { htmliOku, wordDosyasiniOku, type DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
 import { onizdenSoruGirdisi } from "../lib/aktarim/kayda-cevir";
@@ -50,16 +50,19 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
   const [konuId, setKonuId] = useState<number | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
+  /** Listelenen ya da okunmakta olan dosyalar; okuma başlamadan eşzamanlı güncellenir (yarışa karşı). */
+  const gorulen = useRef(new Set<string>());
+  const dosyaAnahtari = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+
   async function dosyalariEkle(dosyalar: File[]) {
     setBilgi(null);
-    const mevcut = new Set(kaynaklar.map((k) => k.anahtar));
     const yeni: File[] = [];
     const tekrar: string[] = [];
     for (const f of dosyalar) {
-      const anahtar = `${f.name}|${f.size}|${f.lastModified}`;
-      if (mevcut.has(anahtar)) tekrar.push(f.name);
+      const anahtar = dosyaAnahtari(f);
+      if (gorulen.current.has(anahtar)) tekrar.push(f.name);
       else {
-        mevcut.add(anahtar);
+        gorulen.current.add(anahtar);
         yeni.push(f);
       }
     }
@@ -72,8 +75,11 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
     const hatalar: string[] = [];
     sonuclar.forEach((s, i) => {
       const f = yeni[i];
-      if (s.ok) eklenecek.push(kaynakYap(`${f.name}|${f.size}|${f.lastModified}`, s));
-      else hatalar.push(`${s.ad}: ${s.hata}`);
+      if (s.ok) eklenecek.push(kaynakYap(dosyaAnahtari(f), s));
+      else {
+        hatalar.push(`${s.ad}: ${s.hata}`);
+        gorulen.current.delete(dosyaAnahtari(f)); // düzeltilip yeniden denenebilsin
+      }
     });
     setKaynaklar((k) => [...k, ...eklenecek]);
     setDosyaHatalari((h) => [...h, ...hatalar]);

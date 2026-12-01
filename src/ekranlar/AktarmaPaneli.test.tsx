@@ -69,6 +69,19 @@ describe("AktarmaPaneli", () => {
     expect(screen.getByText(/bir\.docx zaten listede/)).toBeInTheDocument();
   });
 
+  it("aynı dosya ilki okunurken tekrar bırakılırsa da bir kez okunur", async () => {
+    let bitir!: (s: DosyaOkumaSonucu) => void;
+    oku.wordDosyasiniOku.mockImplementation(() => new Promise<DosyaOkumaSonucu>((r) => { bitir = r; }));
+    ciz();
+    const f = dosya("bir.docx");
+    await yukle(f);
+    await yukle(f);
+    expect(oku.wordDosyasiniOku).toHaveBeenCalledTimes(1);
+    bitir(sonuc("bir.docx", [soru(1, 0)]));
+    await screen.findByRole("region");
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+  });
+
   it("okunamayan dosya hatası adıyla görünür, diğerleri listelenir", async () => {
     ciz();
     await yukle(dosya("bozuk.docx"), dosya("iki.docx"));
