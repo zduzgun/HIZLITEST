@@ -1,0 +1,104 @@
+//! İnce Tauri komutları: her biri Depo yöntemini çağırır, hatayı Türkçe metne çevirir.
+//! Komut adları `src/lib/depo.ts` ile birebir aynıdır.
+use std::sync::Mutex;
+
+use tauri::{AppHandle, State};
+
+use crate::depo::tipler::*;
+use crate::depo::{Depo, DepoHata};
+
+pub type DepoDurumu = Mutex<Depo>;
+type Cevap<T> = Result<T, String>;
+
+pub fn metin(e: DepoHata) -> String {
+    e.to_string()
+}
+
+fn ile<T>(depo: &State<'_, DepoDurumu>, f: impl FnOnce(&Depo) -> Result<T, DepoHata>) -> Cevap<T> {
+    let depo = depo.lock().map_err(|_| "Veritabanı kilitli kaldı; programı yeniden başlatın.".to_string())?;
+    f(&depo).map_err(metin)
+}
+
+#[tauri::command]
+pub fn ders_listele(depo: State<'_, DepoDurumu>) -> Cevap<Vec<Ders>> {
+    ile(&depo, |d| d.ders_listele())
+}
+
+#[tauri::command]
+pub fn ders_ekle(depo: State<'_, DepoDurumu>, ad: String) -> Cevap<Ders> {
+    ile(&depo, |d| d.ders_ekle(&ad))
+}
+
+#[tauri::command]
+pub fn konu_listele(depo: State<'_, DepoDurumu>, ders_id: i64) -> Cevap<Vec<Konu>> {
+    ile(&depo, |d| d.konu_listele(ders_id))
+}
+
+#[tauri::command]
+pub fn konu_ekle(depo: State<'_, DepoDurumu>, ders_id: i64, ad: String) -> Cevap<Konu> {
+    ile(&depo, |d| d.konu_ekle(ders_id, &ad))
+}
+
+#[tauri::command]
+pub fn soru_listele(depo: State<'_, DepoDurumu>, ders_id: i64, sik_sayisi: Option<u8>) -> Cevap<Vec<Soru>> {
+    ile(&depo, |d| d.soru_listele(ders_id, sik_sayisi))
+}
+
+#[tauri::command]
+pub fn soru_kaydet(depo: State<'_, DepoDurumu>, girdi: SoruGirdi) -> Cevap<i64> {
+    ile(&depo, |d| d.soru_kaydet(&girdi))
+}
+
+#[tauri::command]
+pub fn soru_sil(depo: State<'_, DepoDurumu>, id: i64) -> Cevap<()> {
+    ile(&depo, |d| d.soru_sil(id))
+}
+
+#[tauri::command]
+pub fn sinav_kaydet(depo: State<'_, DepoDurumu>, girdi: SinavGirdi) -> Cevap<i64> {
+    ile(&depo, |d| d.sinav_kaydet(&girdi))
+}
+
+#[tauri::command]
+pub fn sinav_listele(depo: State<'_, DepoDurumu>) -> Cevap<Vec<SinavOzet>> {
+    ile(&depo, |d| d.sinav_listele())
+}
+
+#[tauri::command]
+pub fn sinav_getir(depo: State<'_, DepoDurumu>, id: i64) -> Cevap<SinavKaydi> {
+    ile(&depo, |d| d.sinav_getir(id))
+}
+
+#[tauri::command]
+pub fn ayar_getir(depo: State<'_, DepoDurumu>) -> Cevap<KapakAlanlari> {
+    ile(&depo, |d| d.ayar_getir())
+}
+
+#[tauri::command]
+pub fn ayar_kaydet(depo: State<'_, DepoDurumu>, kapak: KapakAlanlari) -> Cevap<()> {
+    ile(&depo, |d| d.ayar_kaydet(&kapak))
+}
+
+#[tauri::command]
+pub async fn html_pdf_yaz(app: AppHandle, html: String, hedef: String) -> Cevap<()> {
+    crate::pdf::html_pdf_yaz_uygulama(app, html, hedef).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hata_metni_turkce() {
+        assert_eq!(metin(DepoHata::DogruSikSayisi), "Her soruda tam olarak bir doğru şık olmalı.");
+        assert_eq!(metin(DepoHata::BosAd), "Ad boş olamaz.");
+    }
+
+    #[test]
+    fn komut_girdisi_camel_case_cozulur() {
+        let json = r#"{"id":null,"dersId":1,"konuId":null,"kokHtml":"<p>a</p>","secenekler":[{"html":"x","dogru":true}],
+            "siklariKaristirma":true,"grupId":null,"grupSira":null}"#;
+        let g: SoruGirdi = serde_json::from_str(json).unwrap();
+        assert_eq!((g.ders_id, g.kok_html.as_str()), (1, "<p>a</p>"));
+    }
+}
