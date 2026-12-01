@@ -1,0 +1,115 @@
+import { kokMetniniHtmlYap, type AyristirilmisSoru } from "./soru-parse";
+import type { HtmlSoru } from "./soru-parse-html";
+
+type KaynakSoru = AyristirilmisSoru & Partial<Pick<HtmlSoru, "gorseller" | "aktarimEngelleri" | "bicimNotlari">>;
+
+export interface OnizSoru {
+  no: number;
+  kok: string;
+  kokHtml: string | null;
+  gorselSayisi: number;
+  tabloVar: boolean;
+  secenekler: string[];
+  dogruIndex: number | null;
+  dogruKaynak: "varsayilan" | "anahtar" | "kullanici" | null;
+  uyari?: string;
+  aktarimEngelleri: string[];
+  bicimNotlari: string[];
+}
+
+export function onizSoruYap(s: KaynakSoru): OnizSoru {
+  const varsayilan = s.secenekler.length === 5 && s.dogruIndex === null;
+  return {
+    no: s.no, kok: s.kok, kokHtml: s.kokHtml ?? null,
+    gorselSayisi: s.gorseller?.length ?? 0,
+    tabloVar: !!s.kokHtml && /<table/i.test(s.kokHtml),
+    secenekler: [...s.secenekler], dogruIndex: varsayilan ? 0 : s.dogruIndex,
+    dogruKaynak: varsayilan ? "varsayilan" : s.dogruIndex === null ? null : "anahtar",
+    uyari: varsayilan ? "Doğru şık algılanmadı, varsayılan A — kontrol edin" : s.uyari,
+    aktarimEngelleri: [...(s.aktarimEngelleri ?? [])],
+    bicimNotlari: [...(s.bicimNotlari ?? [])],
+  };
+}
+
+export function aktarilabilirSoru(s: OnizSoru): boolean {
+  return s.secenekler.length === 5 && s.secenekler.every(x => x.trim().length > 0)
+    && s.dogruIndex !== null && Number.isInteger(s.dogruIndex)
+    && s.dogruIndex >= 0 && s.dogruIndex < 5 && s.aktarimEngelleri.length === 0;
+}
+
+export function dogruSeciminiUygula(s: OnizSoru, idx: number): OnizSoru {
+  if (!Number.isInteger(idx) || idx < 0 || idx >= s.secenekler.length) return s;
+  return { ...s, dogruIndex: idx, dogruKaynak: "kullanici", uyari: undefined };
+}
+
+export function koktenSiklariAyir(kok: string): { kok: string; secenekler: string[] } | null {
+  const satirlar = kok.split("\n").map((x) => x.trim()).filter(Boolean);
+  if (satirlar.length < 6) return null;
+  return {
+    kok: satirlar.slice(0, -5).join("\n"),
+    secenekler: satirlar.slice(-5),
+  };
+}
+
+export function kayipIcerikEngeliMi(engel: string): boolean {
+  return /görsel|resim|tablo|desteklenmeyen|zengin/i.test(engel);
+}
+
+function metinDuzenlemesiyleCozulmeyenEngelMi(engel: string): boolean {
+  return kayipIcerikEngeliMi(engel) || /tekrarlı veya geriye dönüyor/i.test(engel);
+}
+
+export function onizSoruyuDuzenle(
+  s: OnizSoru,
+  girdi: { kok: string; secenekler: string[]; dogruIndex: number; kayipIcerikKabulEdildi?: boolean }
+): OnizSoru {
+  const kok = girdi.kok.trim();
+  const secenekler = girdi.secenekler.map((x) => x.trim());
+  const dogruGecerli = Number.isInteger(girdi.dogruIndex) && girdi.dogruIndex >= 0 && girdi.dogruIndex < 5;
+  const dogruIndex = dogruGecerli
+    ? girdi.dogruIndex
+    : s.dogruIndex !== null && s.dogruIndex >= 0 && s.dogruIndex < 5
+      ? s.dogruIndex
+      : 0;
+  const eksikler: string[] = [];
+  if (!kok) eksikler.push("Soru kökü boş veya sınırı belirsiz.");
+  if (secenekler.length !== 5) eksikler.push(`${secenekler.length} şık bulundu (5 olmalı).`);
+  else if (secenekler.some((x) => !x)) eksikler.push("Boş seçenek içeriği var.");
+
+  for (const engel of s.aktarimEngelleri) {
+    if (girdi.kayipIcerikKabulEdildi && kayipIcerikEngeliMi(engel)) continue;
+    if (metinDuzenlemesiyleCozulmeyenEngelMi(engel) && !eksikler.includes(engel)) {
+      eksikler.push(engel);
+    }
+  }
+
+  let kokHtml: string | null = s.kokHtml;
+  if (!s.tabloVar && s.gorselSayisi === 0) {
+    kokHtml = kok.includes("\n") ? kokMetniniHtmlYap(kok) : null;
+  } else if (kok !== s.kok.trim() && s.kokHtml) {
+    const zenginBloklar = s.kokHtml.match(/<table[\s\S]*?<\/table>|<img\b[^>]*>/gi) ?? [];
+    kokHtml = [kokMetniniHtmlYap(kok), ...zenginBloklar].filter(Boolean).join("\n");
+  }
+
+  const bicimNotlari = [...s.bicimNotlari];
+  if (!eksikler.length) {
+    const not = "Önizlemede düzenlenerek kabul edildi.";
+    if (!bicimNotlari.includes(not)) bicimNotlari.push(not);
+    if (girdi.kayipIcerikKabulEdildi && s.aktarimEngelleri.some(kayipIcerikEngeliMi)) {
+      const kayipNotu = "Kayıp/desteklenmeyen zengin içerik kullanıcı onayıyla metin olarak kabul edildi.";
+      if (!bicimNotlari.includes(kayipNotu)) bicimNotlari.push(kayipNotu);
+    }
+  }
+
+  return {
+    ...s,
+    kok,
+    kokHtml,
+    secenekler,
+    dogruIndex,
+    dogruKaynak: "kullanici",
+    uyari: eksikler.length ? eksikler.join(" ") : undefined,
+    aktarimEngelleri: eksikler,
+    bicimNotlari,
+  };
+}
