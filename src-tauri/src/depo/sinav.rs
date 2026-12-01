@@ -131,6 +131,26 @@ impl Depo {
                 e => e.into(),
             })?;
 
+        let sorular = self.sinav_sorularini_oku(id)?;
+        let kitapciklar = self.sinav_kitapciklarini_oku(id)?;
+        Ok(SinavKaydi {
+            girdi: SinavGirdi {
+                ders_id,
+                ad,
+                tarih,
+                sure_dakika,
+                kapak: serde_json::from_str(&kapak_json)?,
+                sik_sayisi,
+                sorular,
+                kitapciklar,
+            },
+            id,
+            ders_ad,
+            olusturma,
+        })
+    }
+
+    fn sinav_sorularini_oku(&self, id: i64) -> Sonuc<Vec<EvrakSoru>> {
         let mut st = self.conn.prepare(
             "SELECT kaynak_soru_id, kok_html, secenekler_json, siklari_karistirma, grup_anahtari, grup_sira, grup_ortak_html
              FROM sinav_soru WHERE sinav_id = ?1 ORDER BY sira",
@@ -149,7 +169,10 @@ impl Depo {
                 grup_ortak_html: r.get(6)?,
             });
         }
+        Ok(sorular)
+    }
 
+    fn sinav_kitapciklarini_oku(&self, id: i64) -> Sonuc<Vec<Kitapcik>> {
         let mut kitapciklar: Vec<Kitapcik> = Vec::new();
         let mut st = self.conn.prepare(
             "SELECT harf, soru_sira, sik_dizilimi_json, dogru_harf FROM kitapcik_soru
@@ -169,21 +192,6 @@ impl Depo {
                 _ => kitapciklar.push(Kitapcik { harf, ogeler: vec![oge] }),
             }
         }
-
-        Ok(SinavKaydi {
-            girdi: SinavGirdi {
-                ders_id,
-                ad,
-                tarih,
-                sure_dakika,
-                kapak: serde_json::from_str(&kapak_json)?,
-                sik_sayisi,
-                sorular,
-                kitapciklar,
-            },
-            id,
-            ders_ad,
-            olusturma,
-        })
+        Ok(kitapciklar)
     }
 }

@@ -45,6 +45,29 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
 
 ### Yapılanlar
 - Claude: ortak `hataMetni` ve `kullanimEtiketi` yardımcıları (`src/lib/metinler.ts`), 13 tekrar kalktı. Commit `92fdeee`, Vitest 315 yeşil.
+- Claude: Havuz bölündü (`src/ekranlar/havuz/`: grup kipi kancası, grup paneli, soru kartı, ad değiştirme formu, ders çubuğu); grup sırası karakterizasyon testi eklendi. Commit `a0f76e2`.
+- Claude: PDF yazdırma komutu `depo.ts` istemcisine taşındı. Commit `7e9f5bc`.
+- Claude: sınav girdisi `src/lib/sinav-girdisi.ts` saf işlevinde (testli); SinavHazirla'nın iki formu `src/ekranlar/sinav/` altında. Commit `e78c677`, Vitest 320 yeşil.
+- Codex: Rust görevinin dört maddesi:
+  - grupsuz toplu kayıt gruplu yolu kullanıyor;
+  - `sinav_getir` iki okuma işlevine bölündü ve eski kayıt testi eklendi;
+  - açılış kodu `baslatma.rs`'e taşındı (`lib.rs` 142 satırdan 46'ya indi);
+  - testler `depo/testler/` altında dört dosyaya ayrıldı.
+  Claude doğruladı: cargo 55 yeşil, uyarı yok. Not: test adlarının yolu değişmesin diye konu dosyaları `include!` ile bağlandı.
+
+### Görev: agy aktarma planı refaktörü (Adım 2)
+Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde kuruluyor (satır 102 civarı), grup indeksleri ise `kaydet` içinde ayrıca hesaplanıyor. Bu ikisi tek bir saf işlevde birleşsin. Davranış değişmeyecek.
+1. Önce `src/lib/aktarim/kayit-plani.test.ts` yazılsın. İşlev: `kayitPlaniKur(kaynaklar)`. Her kaynağın biçimi: `{ sorular: OnizSoru[]; secili: boolean[]; grupSakla: Record<string, boolean> }`. Dönüş: `{ satirlar: { soru: OnizSoru; grupsuz: boolean }[]; gruplar: GrupTanimi[] }`. `GrupTanimi` `src/lib/depo.ts` içinde tanımlı. Testler şunları kapsasın:
+   - aktarılamaz (eksik) sorular ve seçilmemiş sorular atlanır;
+   - aynı ortak metin aralığından en az iki soru seçiliyse grup olur, tek soru seçiliyse grupsuz kaydedilir;
+   - `grupSakla[aralik] === false` ise sorular grupsuz kaydedilir;
+   - iki ayrı dosyada aynı aralık (ör. "1-2") varken gruplar birleşmez. Birinde tek soru seçili kalırsa o soru grupsuz olur, diğer dosyanınki grup olur;
+   - grup `indeksler` değerleri `satirlar` dizisindeki konumları gösterir, elenen sorular indeksleri kaydırmaz.
+2. Sonra `src/lib/aktarim/kayit-plani.ts` yazılsın ve `AktarmaPaneli.tsx` bunu kullansın. Kayıt çağrısı `sorulariTopluKaydet(satirlar.map(... onizdenSoruGirdisi(soru, dersId, konuId, grupsuz)), gruplar)` biçiminde olsun.
+Kurallar:
+- Yalnız bu üç dosyaya dokun: `src/lib/aktarim/kayit-plani.ts`, `src/lib/aktarim/kayit-plani.test.ts` ve `src/ekranlar/AktarmaPaneli.tsx`.
+- Kabuk komutu çalıştırma; testleri Claude koşar. Commit yapma.
+- Em dash kullanma; arayüz metinlerini değiştirme.
 
 ### Görev: Codex Rust refaktörü (Adım 2, yalnız `src-tauri/src/`)
 Davranış değişmeyecek. Her maddeden sonra `cargo test --manifest-path src-tauri/Cargo.toml` yeşil olmalı. `dist/` hazır, `npm run build` gerekmez.

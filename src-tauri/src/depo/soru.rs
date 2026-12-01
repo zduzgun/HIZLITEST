@@ -75,10 +75,7 @@ impl Depo {
 
     /// Hepsi tek işlemde yazılır; biri geçersizse hiçbiri yazılmaz.
     pub fn soru_toplu_kaydet(&self, girdiler: &[SoruGirdi]) -> Sonuc<Vec<i64>> {
-        let tx = self.conn.unchecked_transaction()?;
-        let idler = girdiler.iter().map(|g| soru_yaz(&tx, g)).collect::<Sonuc<Vec<_>>>()?;
-        tx.commit()?;
-        Ok(idler)
+        self.soru_toplu_kaydet_gruplu(girdiler, &[])
     }
 
     pub fn soru_sil(&self, id: i64) -> Sonuc<()> {
