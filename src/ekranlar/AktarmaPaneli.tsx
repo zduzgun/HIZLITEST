@@ -1,31 +1,20 @@
 // Word havuzu: birden çok Word dosyası ya da yapıştırılan metin -> önizleme -> onaylanan sorular havuza.
 import { useMemo, useRef, useState } from "react";
-import ZenginMetin from "../bilesenler/ZenginMetin";
 import { htmliOku, wordDosyasiniOku, type DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
 import { onizdenSoruGirdisi } from "../lib/aktarim/kayda-cevir";
-import { aralikAnahtari, grupBasligiGosterilir, kayitPlaniKur } from "../lib/aktarim/kayit-plani";
+import { kayitPlaniKur } from "../lib/aktarim/kayit-plani";
 import { aktarilabilirSoru, dogruSeciminiUygula, sikSabitliginiUygula, type OnizSoru } from "../lib/aktarim/soru-aktarim-onizleme";
 import { resimPngYap, sorulariTopluKaydet } from "../lib/depo";
-import { guvenliHtml, kacisla } from "../lib/guvenli-html";
-import { HARFLER } from "../lib/kitapcik";
-import type { Konu } from "../lib/tipler";
 import { hataMetni } from "../lib/metinler";
+import type { Konu } from "../lib/tipler";
+import BirakmaAlani from "./aktarma/BirakmaAlani";
+import KaynakBolumu, { type Kaynak } from "./aktarma/KaynakBolumu";
 
 type Ozellikler = {
   dersId: number;
   konular: Konu[];
   onBitti: (eklenen: number) => void;
   onKapat: () => void;
-};
-
-type Kaynak = {
-  anahtar: string;
-  ad: string;
-  sorular: OnizSoru[];
-  secili: boolean[];
-  uyarilar: string[];
-  /** Ortak metin aralığı ("ilk-son") -> grup olarak saklansın mı (varsayılan evet). */
-  grupSakla: Record<string, boolean>;
 };
 
 function kaynakYap(anahtar: string, sonuc: Extract<DosyaOkumaSonucu, { ok: true }>): Kaynak {
@@ -99,6 +88,10 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
     setKaynaklar((liste) => liste.map((k, i) => (i === ki ? degis(k) : k)));
   }
 
+  function soruGuncelle(ki: number, si: number, degis: (s: OnizSoru) => OnizSoru) {
+    kaynakGuncelle(ki, (x) => ({ ...x, sorular: x.sorular.map((y, j) => (j === si ? degis(y) : y)) }));
+  }
+
   /** Kaydedilecek sorular ve grup tanımları. */
   const { satirlar, gruplar } = useMemo(() => kayitPlaniKur(kaynaklar), [kaynaklar]);
 
@@ -121,102 +114,28 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
 
   return (
     <div className="space-y-4">
-      <div
-        className="rounded border-2 border-dashed border-slate-300 bg-white p-4 text-sm"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void dosyalariEkle([...e.dataTransfer.files]);
-        }}
-      >
-        <p className="mb-2 font-medium">Word dosyalarını buraya bırakın ya da seçin (.docx, .doc, .txt). Birden çok dosya olabilir.</p>
-        <input type="file" multiple accept=".docx,.doc,.txt" aria-label="Word dosyası seç" onChange={(e) => { void dosyalariEkle([...(e.target.files ?? [])]); e.target.value = ""; }} />
-        {okunuyor > 0 && <p className="mt-2 text-slate-500">{okunuyor} dosya okunuyor…</p>}
-      </div>
-
-      <div className="space-y-2 rounded border border-slate-200 bg-white p-3 text-sm">
-        <p className="font-medium">…ya da soruları yapıştırın</p>
-        <ZenginMetin etiket="Yapıştırılan sorular" deger={yapistirilan} onDegis={setYapistirilan} />
-        <button type="button" disabled={!yapistirilan.trim()} onClick={yapistirilaniAyristir} className="rounded border px-3 py-1 disabled:opacity-40">Ayrıştır</button>
-      </div>
+      <BirakmaAlani
+        okunuyor={okunuyor}
+        onDosyalarSecildi={(dosyalar) => void dosyalariEkle(dosyalar)}
+        yapistirilan={yapistirilan}
+        onYapistirilanDegis={setYapistirilan}
+        onYapistirilaniAyristir={yapistirilaniAyristir}
+      />
 
       {bilgi && <p className="text-sm text-slate-600">{bilgi}</p>}
       {dosyaHatalari.map((h) => <p key={h} className="text-sm text-red-700">{h}</p>)}
 
-      {kaynaklar.map((k, ki) => {
-        const baslikId = `kaynak-${ki}`;
-        const aktarilabilir = k.sorular.filter(aktarilabilirSoru).length;
-        const grupBasliklari = grupBasligiGosterilir(k.sorular);
-        return (
-          <section key={k.anahtar} aria-labelledby={baslikId} className="space-y-2">
-            <h3 id={baslikId} className="font-semibold">
-              {k.ad} · {k.sorular.length} soru, {aktarilabilir} aktarılabilir
-            </h3>
-            {k.uyarilar.map((u) => <p key={u} className="text-sm text-amber-700">{u}</p>)}
-            {k.sorular.length === 0 && <p className="text-sm text-slate-600">Bu dosyada numaralı soru bulunamadı.</p>}
-            {k.sorular.map((s, si) => {
-              const a = aralikAnahtari(s);
-              return (
-                <div key={`${s.no}-${si}`} className="space-y-2">
-                  {grupBasliklari[si] && s.ortak && a !== null && (
-                    <div className="rounded border border-teal-200 bg-teal-50/50 p-2 text-sm">
-                      <label className="flex items-center gap-2 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={k.grupSakla[a] !== false}
-                          onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, grupSakla: { ...x.grupSakla, [a]: e.target.checked } }))}
-                          aria-label={`${s.ortak.ilk}-${s.ortak.son}. sorular grup olarak saklansın`}
-                        />
-                        {s.ortak.ilk}-{s.ortak.son}. sorular grup olarak saklansın (ortak metin bir kez basılır)
-                      </label>
-                      <div className="mt-1" dangerouslySetInnerHTML={{ __html: guvenliHtml(s.ortak.html) }} />
-                    </div>
-                  )}
-                  <article className={`rounded border p-3 text-sm ${aktarilabilirSoru(s) ? "border-slate-200 bg-white" : "border-red-200 bg-red-50/40"}`}>
-                    <label className="mb-1 flex items-center gap-2 font-medium">
-                      <input
-                        type="checkbox"
-                        aria-label={`Aktar: soru ${s.no}`}
-                        disabled={!aktarilabilirSoru(s)}
-                        checked={k.secili[si] && aktarilabilirSoru(s)}
-                        onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, secili: x.secili.map((v, j) => (j === si ? e.target.checked : v)) }))}
-                      />
-                      Soru {s.no}
-                    </label>
-                    <label className="mb-1 flex items-center gap-2 text-xs text-slate-600">
-                      <input
-                        type="checkbox"
-                        aria-label={`Şıkların yeri sabit: soru ${s.no}`}
-                        checked={s.siklariSabit}
-                        onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, sorular: x.sorular.map((y, j) => (j === si ? sikSabitliginiUygula(y, e.target.checked) : y)) }))}
-                      />
-                      Şıkların yeri sabit kalsın (kitapçıklarda karıştırılmaz)
-                    </label>
-                    {/* Ortak metin grup kutusunda gösterildiği için kökte yalnız sorunun kendisi görünür. */}
-                    <div dangerouslySetInnerHTML={{ __html: guvenliHtml((s.ortak ? s.ortaksizKokHtml : undefined) ?? s.kokHtml ?? `<p>${kacisla(s.kok)}</p>`) }} />
-                    <div className="mt-1 space-y-0.5">
-                      {s.secenekler.map((metin, i) => (
-                        <label key={i} className="flex items-start gap-2">
-                          <input
-                            type="radio"
-                            name={`dogru-${ki}-${si}`}
-                            aria-label={`${HARFLER[i]} doğru`}
-                            checked={s.dogruIndex === i}
-                            onChange={() => kaynakGuncelle(ki, (x) => ({ ...x, sorular: x.sorular.map((y, j) => (j === si ? dogruSeciminiUygula(y, i) : y)) }))}
-                          />
-                          <span><b>{HARFLER[i]})</b> {metin}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {s.uyari && aktarilabilirSoru(s) && <p className="mt-1 text-amber-700">{s.uyari}</p>}
-                    {s.aktarimEngelleri.map((e) => <p key={e} className="mt-1 text-red-700">{e}</p>)}
-                  </article>
-                </div>
-              );
-            })}
-          </section>
-        );
-      })}
+      {kaynaklar.map((k, ki) => (
+        <KaynakBolumu
+          key={k.anahtar}
+          kaynak={k}
+          kaynakIndex={ki}
+          onGrupSaklaDegis={(a, sakla) => kaynakGuncelle(ki, (x) => ({ ...x, grupSakla: { ...x.grupSakla, [a]: sakla } }))}
+          onSeciliDegis={(si, secili) => kaynakGuncelle(ki, (x) => ({ ...x, secili: x.secili.map((v, j) => (j === si ? secili : v)) }))}
+          onSikSabitDegis={(si, sabit) => soruGuncelle(ki, si, (y) => sikSabitliginiUygula(y, sabit))}
+          onDogruSec={(si, secenekIndex) => soruGuncelle(ki, si, (y) => dogruSeciminiUygula(y, secenekIndex))}
+        />
+      ))}
 
       {hata && <p role="alert" className="text-sm text-red-700">{hata}</p>}
 
