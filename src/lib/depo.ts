@@ -1,0 +1,27 @@
+// Tauri komut istemcisi. Komut adları src-tauri/src/komutlar.rs ile birebir aynıdır.
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  Ders, KapakAlanlari, Konu, SinavGirdi, SinavKaydi, SinavOzet, Soru, SoruGirdi,
+} from "./tipler";
+
+async function cagir<T>(komut: string, yuk?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(komut, yuk);
+  } catch (e) {
+    throw e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+export const dersListele = () => cagir<Ders[]>("ders_listele");
+export const dersEkle = (ad: string) => cagir<Ders>("ders_ekle", { ad });
+export const konuListele = (dersId: number) => cagir<Konu[]>("konu_listele", { dersId });
+export const konuEkle = (dersId: number, ad: string) => cagir<Konu>("konu_ekle", { dersId, ad });
+export const soruListele = (dersId: number, sikSayisi?: 4 | 5) =>
+  cagir<Soru[]>("soru_listele", { dersId, sikSayisi: sikSayisi ?? null });
+export const soruKaydet = (girdi: SoruGirdi) => cagir<number>("soru_kaydet", { girdi });
+export const soruSil = (id: number) => cagir<void>("soru_sil", { id });
+export const sinavKaydet = (girdi: SinavGirdi) => cagir<number>("sinav_kaydet", { girdi });
+export const sinavListele = () => cagir<SinavOzet[]>("sinav_listele");
+export const sinavGetir = (id: number) => cagir<SinavKaydi>("sinav_getir", { id });
+export const ayarGetir = () => cagir<KapakAlanlari>("ayar_getir");
+export const ayarKaydet = (kapak: KapakAlanlari) => cagir<void>("ayar_kaydet", { kapak });
