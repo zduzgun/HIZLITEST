@@ -15,7 +15,11 @@ export function simgeliHtml(metin: string): string {
  * grup olarak saklanacaksa false (ortak metin grupta durur, kökten çıkarılır).
  */
 export function onizdenSoruGirdisi(s: OnizSoru, dersId: number, konuId: number | null, grupsuz: boolean): SoruGirdi {
-  const kokHtml = !grupsuz && s.ortaksizKokHtml ? s.ortaksizKokHtml : s.kokHtml ?? kokMetniniHtmlYap(s.kok);
+  // Ortak metinli soruda numaralı yönerge satırı ("5-6. soruları ...") hiçbir zaman köke girmez:
+  // grupta numaraları HIZLITEST yeniden yazar; grupsuz soruda numaralar karıştırmayla anlamını yitirir.
+  const kokHtml = s.ortak && s.ortaksizKokHtml !== undefined
+    ? grupsuz ? `${s.ortak.html}${s.ortaksizKokHtml}` : s.ortaksizKokHtml
+    : s.kokHtml ?? kokMetniniHtmlYap(s.kok);
   return {
     id: null,
     dersId,

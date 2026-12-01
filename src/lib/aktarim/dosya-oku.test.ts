@@ -142,6 +142,17 @@ describe("onizdenSoruGirdisi", () => {
     expect(onizdenSoruGirdisi(s, 1, null, true).kokHtml).toBe("<p>Vaka</p><p>Soru</p>");
   });
 
+  it("grupsuz kayıtta vaka metni kalır, numaralı yönerge satırı atılır", () => {
+    const sik = ["A", "B", "C", "D", "E"].map((h) => `<p>${h}) ${h}</p>`).join("");
+    const r = htmliOku("x", "<p>5-6. soruları aşağıdaki vakaya göre yanıtlayınız.</p><p>Vaka metni burada.</p>" +
+      `<p>5. Birinci soru?</p>${sik}<p>6. İkinci soru?</p>${sik}`);
+    if (!r.ok) throw new Error();
+    const kok = onizdenSoruGirdisi(r.sorular[0], 1, null, true).kokHtml;
+    expect(kok).toContain("Vaka metni burada.");
+    expect(kok).toContain("Birinci soru?");
+    expect(kok).not.toContain("soruları aşağıdaki");
+  });
+
   it("biçimsiz tek satırlık kök paragrafa sarılır", () => {
     const r = metniOku("x", "1. Düz kök?\nA) a\nB) b\nC) c\nD) d\nE) e");
     if (!r.ok) throw new Error();

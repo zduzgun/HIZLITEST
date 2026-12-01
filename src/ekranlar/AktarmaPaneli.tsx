@@ -199,7 +199,8 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
                       />
                       Soru {s.no}
                     </label>
-                    <div dangerouslySetInnerHTML={{ __html: guvenliHtml(s.kokHtml ?? `<p>${kacisla(s.kok)}</p>`) }} />
+                    {/* Ortak metin grup kutusunda gösterildiği için kökte yalnız sorunun kendisi görünür. */}
+                    <div dangerouslySetInnerHTML={{ __html: guvenliHtml((s.ortak ? s.ortaksizKokHtml : undefined) ?? s.kokHtml ?? `<p>${kacisla(s.kok)}</p>`) }} />
                     <div className="mt-1 space-y-0.5">
                       {s.secenekler.map((metin, i) => (
                         <label key={i} className="flex items-start gap-2">
