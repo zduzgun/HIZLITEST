@@ -17,10 +17,15 @@ const depo = vi.hoisted(() => ({
   soruListele: vi.fn(),
   soruSil: vi.fn(),
   soruKaydet: vi.fn(),
+  grupOlustur: vi.fn(),
+  grupCoz: vi.fn(),
   dersYenidenAdlandir: vi.fn(),
   konuYenidenAdlandir: vi.fn(),
 }));
 vi.mock("../lib/depo", () => depo);
+vi.mock("./AktarmaPaneli", () => ({
+  default: (p: { onBitti: (n: number) => void }) => <button type="button" onClick={() => p.onBitti(3)}>Sahte aktarım bitti</button>,
+}));
 
 import Havuz from "./Havuz";
 
@@ -107,6 +112,46 @@ describe("Havuz", () => {
     await userEvent.type(screen.getByLabelText("Yeni ders adı"), "Anatomi");
     await userEvent.click(screen.getByRole("button", { name: "Ders ekle" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Bu adla bir kayıt zaten var.");
+  });
+
+  it("Word'den aktar paneli açar, bitince liste yenilenir ve sayı bildirilir", async () => {
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+    const onceki = depo.soruListele.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "Word'den aktar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sahte aktarım bitti" }));
+    expect(await screen.findByText("3 soru havuza eklendi.")).toBeInTheDocument();
+    expect(depo.soruListele.mock.calls.length).toBeGreaterThan(onceki);
+    expect(screen.queryByRole("button", { name: "Sahte aktarım bitti" })).toBeNull();
+  });
+
+  it("grup yap: iki soru ve ortak metinle grup kurulur", async () => {
+    depo.grupOlustur.mockResolvedValue(5);
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+    await userEvent.click(screen.getByRole("button", { name: "Grup yap" }));
+    const olustur = screen.getByRole("button", { name: "Grubu oluştur" });
+    await userEvent.click(screen.getByLabelText("Gruba al: soru 1"));
+    expect(olustur).toBeDisabled();
+    await userEvent.click(screen.getByLabelText("Gruba al: soru 3"));
+    await userEvent.type(screen.getByLabelText("Ortak metin"), "<p>Vaka</p>");
+    expect(olustur).toBeEnabled();
+    await userEvent.click(olustur);
+    expect(depo.grupOlustur).toHaveBeenCalledWith(1, "<p>Vaka</p>", [1, 3]);
+  });
+
+  it("grup üyesinde rozet ve 'Grubu çöz' görünür", async () => {
+    depo.soruListele.mockResolvedValue([
+      { ...soru(1, 1, "Vaka sorusu bir"), grupId: 7, grupSira: 0, grupOrtakHtml: "<p>Ortak vaka</p>" },
+      { ...soru(2, 1, "Vaka sorusu iki"), grupId: 7, grupSira: 1, grupOrtakHtml: "<p>Ortak vaka</p>" },
+    ]);
+    depo.grupCoz.mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<Havuz />);
+    await screen.findByText("Vaka sorusu bir");
+    expect(within(kartlar()[0]).getByText("Grup")).toBeInTheDocument();
+    await userEvent.click(within(kartlar()[0]).getByRole("button", { name: "Grubu çöz" }));
+    expect(depo.grupCoz).toHaveBeenCalledWith(7);
   });
 
   it("hiç ders yoksa ders eklemeye yönlendirir", async () => {
