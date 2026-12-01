@@ -142,6 +142,22 @@ describe("AktarmaPaneli", () => {
     expect(depo.sorulariTopluKaydet.mock.calls[0][1]).toEqual([]);
   });
 
+  it("konuma bağlı şıklar sabit gelir, hoca değiştirebilir", async () => {
+    oku.wordDosyasiniOku.mockResolvedValue(sonuc("bir.docx", [
+      onizSoruYap({ no: 1, kok: "Kök", kokHtml: null, secenekler: ["a", "b", "c", "d", "Yukarıdakilerin hepsi"], dogruIndex: 4 }),
+      soru(2, 0),
+    ]));
+    ciz();
+    await yukle(dosya("bir.docx"));
+    const [k1, k2] = await screen.findAllByRole("article");
+    expect(within(k1).getByLabelText("Şıkların yeri sabit: soru 1")).toBeChecked();
+    expect(within(k2).getByLabelText("Şıkların yeri sabit: soru 2")).not.toBeChecked();
+    await userEvent.click(within(k2).getByLabelText("Şıkların yeri sabit: soru 2"));
+    await userEvent.click(kaydetDugmesi());
+    const girdiler = depo.sorulariTopluKaydet.mock.calls[0][0];
+    expect(girdiler.map((g: { siklariKaristirma: boolean }) => g.siklariKaristirma)).toEqual([false, false]);
+  });
+
   it("yapıştırılan metin de ayrıştırılır", async () => {
     oku.htmliOku.mockReturnValue(sonuc("Yapıştırılan metin 1", [soru(1, 0)]));
     ciz();

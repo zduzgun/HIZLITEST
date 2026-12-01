@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import ZenginMetin from "../bilesenler/ZenginMetin";
 import { htmliOku, wordDosyasiniOku, type DosyaOkumaSonucu } from "../lib/aktarim/dosya-oku";
 import { onizdenSoruGirdisi } from "../lib/aktarim/kayda-cevir";
-import { aktarilabilirSoru, dogruSeciminiUygula, type OnizSoru } from "../lib/aktarim/soru-aktarim-onizleme";
+import { aktarilabilirSoru, dogruSeciminiUygula, sikSabitliginiUygula, type OnizSoru } from "../lib/aktarim/soru-aktarim-onizleme";
 import { resimPngYap, sorulariTopluKaydet, type GrupTanimi } from "../lib/depo";
 import { guvenliHtml, kacisla } from "../lib/guvenli-html";
 import { HARFLER } from "../lib/kitapcik";
@@ -201,6 +201,15 @@ export default function AktarmaPaneli({ dersId, konular, onBitti, onKapat }: Oze
                         onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, secili: x.secili.map((v, j) => (j === si ? e.target.checked : v)) }))}
                       />
                       Soru {s.no}
+                    </label>
+                    <label className="mb-1 flex items-center gap-2 text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        aria-label={`Şıkların yeri sabit: soru ${s.no}`}
+                        checked={s.siklariSabit}
+                        onChange={(e) => kaynakGuncelle(ki, (x) => ({ ...x, sorular: x.sorular.map((y, j) => (j === si ? sikSabitliginiUygula(y, e.target.checked) : y)) }))}
+                      />
+                      Şıkların yeri sabit kalsın (kitapçıklarda karıştırılmaz)
                     </label>
                     {/* Ortak metin grup kutusunda gösterildiği için kökte yalnız sorunun kendisi görünür. */}
                     <div dangerouslySetInnerHTML={{ __html: guvenliHtml((s.ortak ? s.ortaksizKokHtml : undefined) ?? s.kokHtml ?? `<p>${kacisla(s.kok)}</p>`) }} />

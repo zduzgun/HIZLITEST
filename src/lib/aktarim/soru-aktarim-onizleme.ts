@@ -17,6 +17,24 @@ export interface OnizSoru {
   bicimNotlari: string[];
   ortak?: { ilk: number; son: number; html: string };
   ortaksizKokHtml?: string;
+  /** HIZLITEST: şıklar kitapçıkta yerinde kalsın ("Yukarıdakilerin hepsi", "A ve C" gibi). */
+  siklariSabit: boolean;
+}
+
+/**
+ * Başka şıkların yerine atıf yapan şık var mı? ("Yukarıdakilerin hepsi", "Hiçbiri", "A ve C").
+ * "I ve II" gibi Roma rakamlı şıklar kökteki öncüllere atıf yapar; konuma bağlı değildir.
+ */
+export function konumaBagliSikVar(secenekler: string[]): boolean {
+  return secenekler.some((metin) => {
+    const kucuk = metin.toLocaleLowerCase("tr");
+    return /yukarıdaki|aşağıdaki|\bhepsi\b|hiçbiri|hiç biri|\btümü\b/.test(kucuk)
+      || /(?:^|[\s(])[A-E]\s*(?:,|ve|ile|veya)\s*[A-E](?=$|[\s,).])/.test(metin);
+  });
+}
+
+export function sikSabitliginiUygula(s: OnizSoru, sabit: boolean): OnizSoru {
+  return { ...s, siklariSabit: sabit };
 }
 
 export function onizSoruYap(s: KaynakSoru): OnizSoru {
@@ -32,6 +50,7 @@ export function onizSoruYap(s: KaynakSoru): OnizSoru {
     aktarimEngelleri: [...(s.aktarimEngelleri ?? [])],
     bicimNotlari: [...(s.bicimNotlari ?? [])],
     ...(s.ortak ? { ortak: { ...s.ortak }, ortaksizKokHtml: s.ortaksizKokHtml } : {}),
+    siklariSabit: konumaBagliSikVar(s.secenekler),
   };
 }
 

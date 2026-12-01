@@ -26,7 +26,7 @@ export function onizdenSoruGirdisi(s: OnizSoru, dersId: number, konuId: number |
     konuId,
     kokHtml,
     secenekler: s.secenekler.map((metin, i) => ({ html: `<p>${simgeliHtml(metin)}</p>`, dogru: i === s.dogruIndex })),
-    siklariKaristirma: true,
+    siklariKaristirma: !s.siklariSabit,
     grupId: null,
     grupSira: null,
   };
