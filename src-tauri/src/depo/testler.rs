@@ -1,5 +1,6 @@
 //! Veri katmanı testleri. Bütün veriler sentetiktir.
 use super::tipler::*;
+use super::yedek::yedek_ozeti;
 use super::*;
 
 fn depo() -> Depo {
@@ -370,4 +371,112 @@ fn toplu_kayit_gruplarla_tek_islem() {
     assert_eq!((bul(idler[1]).grup_sira, bul(idler[0]).grup_sira), (Some(0), Some(1)));
     assert_eq!(bul(idler[0]).grup_ortak_html.as_deref(), Some("<p>Vaka</p>"));
     assert_eq!(bul(idler[2]).grup_id, None);
+}
+
+// ---- Yedekleme (Plan 2b) ----
+
+fn dosyadaki_depo(klasor: &std::path::Path, ad: &str) -> Depo {
+    Depo::ac(&klasor.join(ad)).unwrap()
+}
+
+fn sayilar(d: &Depo) -> (usize, usize) {
+    let ders = d.ders_listele().unwrap();
+    let soru: usize = ders.iter().map(|x| d.soru_listele(x.id, None).unwrap().len()).sum();
+    (ders.len(), soru)
+}
+
+#[test]
+fn yedek_ve_geri_yukleme_gidis_donus() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    d.soru_kaydet(&soru_girdi(ders.id, "<p>Yedekteki soru</p>", 5)).unwrap();
+    let yedek = k.path().join("yedek.hizlitest");
+    d.yedek_al(&yedek).unwrap();
+    d.ders_ekle("Sonradan eklenen").unwrap();
+    let ozet = yedek_ozeti(&yedek).unwrap();
+    assert_eq!((ozet.ders_sayisi, ozet.soru_sayisi, ozet.sinav_sayisi), (1, 1, 0));
+    d.geri_yukle(&yedek, &k.path().join("guvenlik")).unwrap();
+    assert_eq!(sayilar(&d), (1, 1));
+    assert_eq!(d.ders_listele().unwrap()[0].ad, "Anatomi");
+}
+
+#[test]
+fn yedek_acik_baglantidan_tutarli() {
+    let k = tempfile::tempdir().unwrap();
+    let d = dosyadaki_depo(k.path(), "ana.db");
+    let ders = d.ders_ekle("Fizyoloji").unwrap();
+    for i in 0..30 {
+        d.soru_kaydet(&soru_girdi(ders.id, &format!("<p>{i}</p>"), 5)).unwrap();
+    }
+    let yedek = k.path().join("y.hizlitest");
+    d.yedek_al(&yedek).unwrap();
+    let kopya = Depo::ac(&yedek).unwrap();
+    assert_eq!(sayilar(&kopya), (1, 30));
+}
+
+#[test]
+fn geri_yukleme_once_guvenlik_yedegi_alir() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    d.ders_ekle("Eski").unwrap();
+    let yedek = k.path().join("y.hizlitest");
+    dosyadaki_depo(k.path(), "baska.db").yedek_al(&yedek).unwrap();
+    let guvenlik = d.geri_yukle(&yedek, &k.path().join("guvenlik")).unwrap();
+    assert!(guvenlik.starts_with(k.path().join("guvenlik")) && guvenlik.exists());
+    assert_eq!(Depo::ac(&guvenlik).unwrap().ders_listele().unwrap()[0].ad, "Eski");
+    assert!(d.ders_listele().unwrap().is_empty());
+}
+
+#[test]
+fn bozuk_yedek_mevcut_veriyi_bozmaz() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    d.ders_ekle("Korunan").unwrap();
+    let metin = k.path().join("metin.hizlitest");
+    std::fs::write(&metin, "bu bir yedek değil").unwrap();
+    let baska = k.path().join("baska.hizlitest");
+    rusqlite::Connection::open(&baska).unwrap().execute_batch("CREATE TABLE x(a); PRAGMA user_version = 1;").unwrap();
+    let bos = k.path().join("bos.hizlitest");
+    std::fs::write(&bos, "").unwrap();
+    for kotu in [&metin, &baska, &bos, &k.path().join("yok.hizlitest")] {
+        assert!(matches!(d.geri_yukle(kotu, &k.path().join("g")), Err(DepoHata::GecersizYedek(_))), "{kotu:?}");
+        assert_eq!(d.ders_listele().unwrap()[0].ad, "Korunan");
+    }
+}
+
+#[test]
+fn yeni_sema_yedegi_reddedilir() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    let yedek = k.path().join("y.hizlitest");
+    d.yedek_al(&yedek).unwrap();
+    rusqlite::Connection::open(&yedek).unwrap().pragma_update(None, "user_version", 99).unwrap();
+    assert!(matches!(d.geri_yukle(&yedek, &k.path().join("g")), Err(DepoHata::GecersizYedek(_))));
+}
+
+#[test]
+fn eski_sema_yedegi_gocle_acilir() {
+    let k = tempfile::tempdir().unwrap();
+    let mut d = dosyadaki_depo(k.path(), "ana.db");
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let s = d.soru_kaydet(&soru_girdi(ders.id, "a", 5)).unwrap();
+    d.sinav_kaydet(&sinav_girdi(&d, ders.id, &[s])).unwrap();
+    let yedek = k.path().join("eski.hizlitest");
+    d.yedek_al(&yedek).unwrap();
+    // 1. sürüme geri götür: 2. göçün eklediği sütun yok.
+    let c = rusqlite::Connection::open(&yedek).unwrap();
+    c.execute_batch("ALTER TABLE sinav DROP COLUMN ders_ad; PRAGMA user_version = 1;").unwrap();
+    drop(c);
+    d.geri_yukle(&yedek, &k.path().join("g")).unwrap();
+    assert_eq!(d.sinav_listele().unwrap()[0].ders_ad, "Anatomi");
+}
+
+#[test]
+fn son_yedek_zamani_kaydedilir() {
+    let k = tempfile::tempdir().unwrap();
+    let d = dosyadaki_depo(k.path(), "ana.db");
+    assert_eq!(d.son_yedek().unwrap(), None);
+    d.yedek_al(&k.path().join("y.hizlitest")).unwrap();
+    assert!(d.son_yedek().unwrap().is_some_and(|z| z.len() >= 19));
 }

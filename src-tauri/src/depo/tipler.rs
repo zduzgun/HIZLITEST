@@ -52,6 +52,16 @@ pub struct SoruGirdi {
     pub grup_sira: Option<i64>,
 }
 
+/// Yedek dosyasının içeriği (geri yüklemeden önce hocaya gösterilir).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YedekOzeti {
+    pub ders_sayisi: i64,
+    pub soru_sayisi: i64,
+    pub sinav_sayisi: i64,
+    pub sema_surumu: i64,
+}
+
 /// Toplu kayıtta bir soru grubu: `indeksler` aynı istekteki girdilere göre (grup sırası bu sıradır).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -6,6 +6,7 @@ mod sema;
 mod sinav;
 mod soru;
 pub mod tipler;
+pub mod yedek;
 
 #[cfg(test)]
 mod testler;
@@ -31,6 +32,8 @@ pub enum DepoHata {
     GecersizKitapcik(String),
     #[error("Grup kurulamadı: {0}")]
     GecersizGrup(String),
+    #[error("Yedek geri yüklenemedi: {0}")]
+    GecersizYedek(String),
     #[error("Kayıt bulunamadı.")]
     Bulunamadi,
     #[error("Veritabanı hatası: {0}")]

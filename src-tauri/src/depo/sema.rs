@@ -1,6 +1,9 @@
 //! Şema göçleri. Var olan göç asla değiştirilmez; yeni değişiklik yeni `M::up` olarak eklenir.
 use rusqlite_migration::{Migrations, M};
 
+/// Göç sayısı; veritabanının `user_version` değeri. Yeni göç eklenince artırılır.
+pub const SURUM: i64 = 2;
+
 pub fn goc() -> Migrations<'static> {
     Migrations::new(vec![
         M::up(
@@ -100,5 +103,13 @@ mod tests {
     #[test]
     fn goc_gecerli() {
         assert!(super::goc().validate().is_ok());
+    }
+
+    #[test]
+    fn surum_goc_sayisiyla_ayni() {
+        let mut c = rusqlite::Connection::open_in_memory().unwrap();
+        super::goc().to_latest(&mut c).unwrap();
+        let v: i64 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(v, super::SURUM);
     }
 }
