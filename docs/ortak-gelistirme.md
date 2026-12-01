@@ -89,7 +89,22 @@ Kurallar:
 - Kabuk komutu çalıştırma; testleri Claude koşar. Commit yapma.
 - Em dash kullanma; arayüz metinlerini değiştirme.
 
-### Görev: Codex Rust refaktörü 2 (yalnız `src-tauri/src/`)
+### Görev: Codex aktarım temizliği (agy önerisi 4)
+Yalnız `src/lib/aktarim/` ve `src/lib/guvenli-html.ts` değişecek. `src/ekranlar/AktarmaPaneli.tsx` ve `src/lib/aktarim/kayit-plani.*` şu an agy'de; onlara dokunma. Davranış değişmeyecek.
+1. Önce `dosya-oku.test.ts`'e iki test yaz: `.doc` uzantılı ama ZIP (docx) içerikli dosya kabul edilsin, `a.exe.doc` reddedilsin. Bu testler bugünkü davranışı kilitler; değişiklikten önce de geçmeli.
+2. Kullanılmayan kodu kaldır. Önce `src/` altında gerçekten kullanılmadıklarını ara:
+   - `upload-security.ts`: `validateOptikFile`, `validateImageFile`, `imageDataUriToValidatedFile`;
+   - `soru-parse.ts`: `koktenSiklariAyir`;
+   - `soru-aktarim-onizleme.ts`: `onizSoruyuDuzenle`.
+   Yalnız bunları sınayan testler de kalkar. Kullanımda olan bir şey çıkarsa onu bırak ve son mesajda belirt.
+3. `docDosyasiniCoz` içindeki dosya doğrulaması (tehlikeli ara uzantı, dosya adı, boyut, ZIP imzası), `upload-security.ts`'teki yardımcıları kullansın.
+4. `soru-belge-yapisi.ts`'teki `escapeHtml`, `guvenli-html.ts`'teki `kacisla`'yı kullansın; çıktı birebir aynı kalmalı.
+Komutlar:
+- `npx vitest run src/lib` (agy'nin `kayit-plani` testleri yarım olabilir, onları yok say);
+- `npx tsc --noEmit` (AktarmaPaneli ve kayit-plani hataları agy'nindir).
+Kurallar: commit yapma, em dash kullanma. Son mesajda her maddeyi, kaldırılan işlevleri ve test sonucunu yaz.
+
+### Görev: Codex Rust refaktörü 2 (yalnız `src-tauri/src/`) [tamamlandı, `bfe8349`]
 Davranış değişmeyecek; her adımdan sonra `cargo test --manifest-path src-tauri/Cargo.toml` yeşil olmalı.
 1. `komutlar.rs`'e `ile_mut` yardımcısı eklensin (`&mut Depo` isteyen komutlar için, kilit hata metni tek yerde). `geri_yukle` bunu kullansın.
 2. `ayar` tablosu için `pub(crate)` anahtar okuma ve yazma yardımcıları `depo/ayar.rs`'te tanımlansın. `yedek.rs` içindeki `son_yedek` okuması ve `ON CONFLICT` yazması bunları kullansın. `son_yedek` değerinin biçimi (UTC "YYYY-AA-GG SS:DD:ss") değişmeyecek.
