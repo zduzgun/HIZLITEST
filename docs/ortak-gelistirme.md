@@ -41,7 +41,26 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
 - `lib.rs` içindeki açılış kodu (kurulum, uyarı kutusu) `baslatma.rs` modülüne taşınsın (S).
 - 564 satırlık `depo/testler.rs` konulara göre bölünsün (M).
 
-**agy**: (bekleniyor)
+**agy** (salt okuma, ikinci turda; Codex ve Claude önerilerini tekrar etmeden):
+1. `YedekBolumu` Ayarlar'dan `src/ekranlar/YedekBolumu.tsx`'e ayrılsın (M). Test taklitleri tamamlansın ki `Promise.resolve().then(() => veriKlasoruYolu())` dolambacı kalksın. Önce yedekleme iptali, özet hatası ve vazgeçme testleri.
+2. AktarmaPaneli önizlemesi alt bileşenlere bölünsün (M). Grup başlığı, çizim sırasında `gosterilenAralik` kümesini değiştirerek değil, saf bir hesapla belirlensin. Önce aynı dosyada iki ayrı grup aralığının başlığı için test yazılsın.
+3. Tekrarlar kaldırılsın (S): `bosMu` ve `duzMetin` `guvenli-html.ts`'e taşınsın (Havuz şu an `bosMu`'yu SoruDuzenle ekranından alıyor). `karistir` ve `mulberry32` hem `kitapcik.ts`'te hem `rastgele-doldur.ts`'te (ve testte) yazılmış; tek bir ortak yerden paylaşılsın.
+4. `aktarim/` içindeki kullanılmayan kod temizlensin (S):
+   - hiçbir yerde kullanılmayanlar: `validateOptikFile`, `validateImageFile`, `imageDataUriToValidatedFile`;
+   - uygulamada kullanılmayanlar: `koktenSiklariAyir`, `onizSoruyuDuzenle`;
+   - dosya doğrulaması `upload-security.ts` ile `docDosyasiniCoz` arasında tekrarlanıyor;
+   - `escapeHtml` ile `kacisla` aynı işi yapıyor.
+   Önce `.doc` uzantılı ZIP kabul testi ve `a.exe.doc` ret testi yazılsın.
+5. Rust'ta `komutlar.rs` için bir `ile_mut` yardımcısı eklensin; `geri_yukle` kilit hata metnini tekrarlıyor. Ayar okuma/yazma sorguları `ayar.rs`'te tek yerde toplanıp `yedek.rs` tarafından kullanılsın (S).
+- Ek görüşler:
+  - SinavHazirla'daki `ilkYukleme` durumu `useRef` olsun, `eslint-disable` kalksın.
+  - `deneme_modu` da `baslatma.rs`'e gitsin. Codex bunu yaptı.
+
+### İkinci tur iş bölümü
+- agy: AktarmaPaneli kayıt planı ve grup başlığı hesabı saf işlevlere (görev aşağıda).
+- Codex: agy önerisi 5 (Rust `ile_mut` ve ayar yardımcıları), görev aşağıda. Sonra agy önerisi 4 (aktarım ölü kodu), ayrı tur.
+- Claude: agy önerisi 1 (YedekBolumu), agy önerisi 3 (ortak yardımcılar), SinavHazirla `useRef`.
+- Sonra çapraz inceleme: Codex TypeScript değişikliklerini, agy Rust değişikliklerini inceler.
 
 ### Yapılanlar
 - Claude: ortak `hataMetni` ve `kullanimEtiketi` yardımcıları (`src/lib/metinler.ts`), 13 tekrar kalktı. Commit `92fdeee`, Vitest 315 yeşil.
@@ -64,12 +83,19 @@ Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde 
    - iki ayrı dosyada aynı aralık (ör. "1-2") varken gruplar birleşmez. Birinde tek soru seçili kalırsa o soru grupsuz olur, diğer dosyanınki grup olur;
    - grup `indeksler` değerleri `satirlar` dizisindeki konumları gösterir, elenen sorular indeksleri kaydırmaz.
 2. Sonra `src/lib/aktarim/kayit-plani.ts` yazılsın ve `AktarmaPaneli.tsx` bunu kullansın. Kayıt çağrısı `sorulariTopluKaydet(satirlar.map(... onizdenSoruGirdisi(soru, dersId, konuId, grupsuz)), gruplar)` biçiminde olsun.
+3. Önizlemedeki grup başlığı bugün çizim sırasında `gosterilenAralik` kümesi değiştirilerek seçiliyor. Bunun yerine aynı dosyaya bir saf işlev eklensin: `grupBasligiGosterilir(sorular: OnizSoru[]): boolean[]`. Bir aralığın başlığı yalnız o aralığın ilk sorusunda gösterilir. Önce test yazılsın; aynı kaynakta iki ayrı aralık olan durum da kapsansın.
 Kurallar:
 - Yalnız bu üç dosyaya dokun: `src/lib/aktarim/kayit-plani.ts`, `src/lib/aktarim/kayit-plani.test.ts` ve `src/ekranlar/AktarmaPaneli.tsx`.
 - Kabuk komutu çalıştırma; testleri Claude koşar. Commit yapma.
 - Em dash kullanma; arayüz metinlerini değiştirme.
 
-### Görev: Codex Rust refaktörü (Adım 2, yalnız `src-tauri/src/`)
+### Görev: Codex Rust refaktörü 2 (yalnız `src-tauri/src/`)
+Davranış değişmeyecek; her adımdan sonra `cargo test --manifest-path src-tauri/Cargo.toml` yeşil olmalı.
+1. `komutlar.rs`'e `ile_mut` yardımcısı eklensin (`&mut Depo` isteyen komutlar için, kilit hata metni tek yerde). `geri_yukle` bunu kullansın.
+2. `ayar` tablosu için `pub(crate)` anahtar okuma ve yazma yardımcıları `depo/ayar.rs`'te tanımlansın. `yedek.rs` içindeki `son_yedek` okuması ve `ON CONFLICT` yazması bunları kullansın. `son_yedek` değerinin biçimi (UTC "YYYY-AA-GG SS:DD:ss") değişmeyecek.
+Kurallar: `src-tauri/src/` dışındaki dosyalara dokunma. Commit yapma. Yeni bağımlılık ekleme. Son mesajda her maddeyi ve `cargo test` sonucunu yaz.
+
+### Görev: Codex Rust refaktörü (Adım 2, yalnız `src-tauri/src/`) [tamamlandı]
 Davranış değişmeyecek. Her maddeden sonra `cargo test --manifest-path src-tauri/Cargo.toml` yeşil olmalı. `dist/` hazır, `npm run build` gerekmez.
 1. Gruplu ve grupsuz toplu soru kaydı aynı işlem yolunu kullansın: grupsuz metot, boş grup listesiyle gruplu metodu çağırsın (`depo/soru.rs`, `depo/grup.rs`).
 2. `sinav_getir` içindeki soru okuması ve kitapçık okuması ayrı özel işlevlere bölünsün (`depo/sinav.rs`). Önce, `ders_ad` alanı boş olan ve birden çok kitapçık içeren eski bir kaydın okunmasını doğrulayan test yazılsın; bu test bölmeden önce de geçmeli.
