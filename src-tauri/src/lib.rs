@@ -32,7 +32,15 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let yol = veri_klasoru::veri_klasoru()?.join(veri_klasoru::VERITABANI);
+            // Geliştirme derlemesinde HIZLITEST_VERI_KOK ile deneme verisi ayrı bir klasöre yönlendirilir.
+            #[cfg(debug_assertions)]
+            let klasor = match std::env::var_os("HIZLITEST_VERI_KOK") {
+                Some(kok) => veri_klasoru::veri_klasoru_kok(std::path::Path::new(&kok))?,
+                None => veri_klasoru::veri_klasoru()?,
+            };
+            #[cfg(not(debug_assertions))]
+            let klasor = veri_klasoru::veri_klasoru()?;
+            let yol = klasor.join(veri_klasoru::VERITABANI);
             let depo = depo::Depo::ac(&yol).map_err(|e| format!("Veritabanı açılamadı ({}): {e}", yol.display()))?;
             app.manage(Mutex::new(depo));
             #[cfg(debug_assertions)]
