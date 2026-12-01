@@ -15,7 +15,7 @@ pub enum EmfHata {
 
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::System::DataExchange::SetWinMetaFileBits;
+use windows::Win32::System::DataExchange::{METAFILEPICT, SetWinMetaFileBits};
 
 const EMF_IMZASI: u32 = 0x464D_4520; // " EMF"
 const YERLESTIRILEBILIR_WMF: u32 = 0x9AC6_CDD7;
@@ -28,12 +28,31 @@ fn u32_le(veri: &[u8], konum: usize) -> Option<u32> {
 unsafe fn metafile_ac(veri: &[u8]) -> Result<HENHMETAFILE, EmfHata> {
     let emf = if u32_le(veri, 0) == Some(1) && u32_le(veri, 40) == Some(EMF_IMZASI) {
         unsafe { SetEnhMetaFileBits(veri) }
-    } else {
-        let wmf = if u32_le(veri, 0) == Some(YERLESTIRILEBILIR_WMF) { veri.get(22..).unwrap_or(&[]) } else { veri };
-        if wmf.len() < 18 {
+    } else if u32_le(veri, 0) == Some(YERLESTIRILEBILIR_WMF) {
+        // Yerleştirilebilir başlık: sınır kutusu (birim) ve inç başına birim. Boyut 0,01 mm'ye çevrilip
+        // METAFILEPICT ile verilir; verilmezse Windows ekran oranını kullanır ve resim bozulur.
+        let i16_le = |k: usize| veri.get(k..k + 2).map(|b| i16::from_le_bytes([b[0], b[1]]) as i32);
+        let (Some(sol), Some(ust), Some(sag), Some(alt), Some(inc)) = (i16_le(6), i16_le(8), i16_le(10), i16_le(12), i16_le(14))
+        else {
+            return Err(EmfHata::Okunamadi);
+        };
+        let inc = (inc as u16) as i32;
+        let wmf = veri.get(22..).unwrap_or(&[]);
+        if wmf.len() < 18 || inc == 0 {
             return Err(EmfHata::Okunamadi);
         }
-        unsafe { SetWinMetaFileBits(wmf, None, None) }
+        let resim = METAFILEPICT {
+            mm: 8, // MM_ANISOTROPIC
+            xExt: (((sag - sol).abs() as i64) * 2540 / inc as i64) as i32,
+            yExt: (((alt - ust).abs() as i64) * 2540 / inc as i64) as i32,
+            ..Default::default()
+        };
+        unsafe { SetWinMetaFileBits(wmf, None, Some(&resim)) }
+    } else {
+        if veri.len() < 18 {
+            return Err(EmfHata::Okunamadi);
+        }
+        unsafe { SetWinMetaFileBits(veri, None, None) }
     };
     if emf.is_invalid() { Err(EmfHata::Okunamadi) } else { Ok(emf) }
 }
@@ -172,6 +191,65 @@ mod tests {
     fn azami_kenar_uygulanir() {
         let (w, h, _) = png_coz(&emf_png(&ornek_emf(), 100).unwrap());
         assert!(w.max(h) <= 100, "{w}x{h}");
+    }
+
+    /// Elle kurulmuş sentetik WMF (gömülü EMF yok, Word'deki gerçek WMF'ler gibi):
+    /// 300 x 100 birimlik pencerede siyah dolu dikdörtgen.
+    fn ham_wmf() -> Vec<u8> {
+        let kayit = |islev: u16, parametre: &[u16]| {
+            let mut k = Vec::new();
+            k.extend_from_slice(&(3 + parametre.len() as u32).to_le_bytes());
+            k.extend_from_slice(&islev.to_le_bytes());
+            parametre.iter().for_each(|p| k.extend_from_slice(&p.to_le_bytes()));
+            k
+        };
+        let govde = [
+            kayit(0x020B, &[0, 0]),             // SETWINDOWORG y, x
+            kayit(0x020C, &[100, 300]),         // SETWINDOWEXT y, x
+            kayit(0x02FC, &[0, 0, 0, 0]),       // CREATEBRUSHINDIRECT: katı, siyah
+            kayit(0x012D, &[0]),                // SELECTOBJECT 0
+            kayit(0x041B, &[90, 290, 10, 10]),  // RECTANGLE alt, sağ, üst, sol
+            kayit(0x0000, &[]),                 // EOF
+        ]
+        .concat();
+        let toplam_kelime = (18 + govde.len()) as u32 / 2;
+        let mut wmf = Vec::new();
+        for k in [1u16, 9, 0x0300] {
+            wmf.extend_from_slice(&k.to_le_bytes()); // tür, başlık boyu, sürüm
+        }
+        wmf.extend_from_slice(&toplam_kelime.to_le_bytes());
+        wmf.extend_from_slice(&1u16.to_le_bytes()); // nesne sayısı
+        wmf.extend_from_slice(&7u32.to_le_bytes()); // en büyük kayıt (kelime)
+        wmf.extend_from_slice(&0u16.to_le_bytes());
+        wmf.extend_from_slice(&govde);
+        wmf
+    }
+
+    /// Sentetik yerleştirilebilir WMF: ham WMF'nin önüne 3 x 1 inçlik başlık eklenir.
+    fn ornek_yerlestirilebilir_wmf() -> Vec<u8> {
+        {
+            let wmf = ham_wmf();
+            let mut baslik: Vec<u8> = Vec::new();
+            baslik.extend_from_slice(&0x9AC6_CDD7u32.to_le_bytes());
+            for k in [0i16, 0, 0, 3000, 1000] {
+                baslik.extend_from_slice(&k.to_le_bytes()); // hmf, sol, üst, sağ, alt
+            }
+            baslik.extend_from_slice(&1000u16.to_le_bytes()); // inç başına birim
+            baslik.extend_from_slice(&0u32.to_le_bytes());
+            let toplam = baslik.chunks(2).fold(0u16, |t, c| t ^ u16::from_le_bytes([c[0], c[1]]));
+            baslik.extend_from_slice(&toplam.to_le_bytes());
+            assert_eq!(baslik.len(), 22);
+            baslik.extend_from_slice(&wmf);
+            baslik
+        }
+    }
+
+    #[test]
+    fn yerlestirilebilir_wmf_oranini_korur() {
+        let (w, h, piksel) = png_coz(&emf_png(&ornek_yerlestirilebilir_wmf(), 1200).unwrap());
+        let oran = w as f64 / h as f64;
+        assert!((oran - 3.0).abs() < 0.15, "oran {oran:.2} ({w}x{h}), 3 bekleniyordu");
+        assert!(piksel.chunks(4).any(|p| p[0] < 50 && p[1] < 50 && p[2] < 50), "koyu dikdörtgen yok");
     }
 
     #[test]
