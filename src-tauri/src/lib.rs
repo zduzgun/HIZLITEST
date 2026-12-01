@@ -76,6 +76,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             if let Err(e) = kur(app) {
+                // Pencere kurulumdan önce açılıyor; veritabanı olmadan komut hatası gösterir, arkada kalmasın.
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
                 hata_kutusu(&baslatma_hatasi_metni(&e));
                 std::process::exit(1);
             }
