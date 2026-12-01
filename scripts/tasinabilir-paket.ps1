@@ -1,4 +1,4 @@
-# HIZLITEST taşınabilir paket: 'npm run tauri build' çıktısındaki exe'yi, taşınabilir işaret dosyasını
+﻿# HIZLITEST taşınabilir paket: 'npm run tauri build' çıktısındaki exe'yi, taşınabilir işaret dosyasını
 # ve kurulum yönergesini tek bir zip'te toplar. Kullanım: .\scripts\tasinabilir-paket.ps1 [-Surum 0.1.0]
 param([string]$Surum)
 $ErrorActionPreference = "Stop"
