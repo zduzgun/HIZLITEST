@@ -571,13 +571,13 @@ export type DocCozumSonucu =
 
 export async function docDosyasiniCoz(file: File): Promise<DocCozumSonucu> {
   if (!file.name || /[\u0000-\u001f\u007f\\/:]/.test(file.name) || file.name.includes("..") || TEHLIKELI_ARA_UZANTI.test(file.name)) {
-    return { ok: false, error: "Gecersiz dosya adi." };
+    return { ok: false, error: "Geçersiz dosya adı." };
   }
   if (!file.name.toLowerCase().endsWith(".doc")) {
-    return { ok: false, error: "Yalniz .doc dosyasi kabul edilir." };
+    return { ok: false, error: "Yalnız .doc dosyası kabul edilir." };
   }
-  if (file.size <= 0) return { ok: false, error: "Bos dosya yuklenemez." };
-  if (file.size > DOC_MAX_BYTES) return { ok: false, error: "DOC dosyasi en fazla 10 MB olabilir." };
+  if (file.size <= 0) return { ok: false, error: "Boş dosya yüklenemez." };
+  if (file.size > DOC_MAX_BYTES) return { ok: false, error: "Word (.doc) dosyası en fazla 10 MB olabilir." };
   const izinliMime = [
     "application/msword",
     "application/vnd.ms-word",
@@ -586,7 +586,7 @@ export async function docDosyasiniCoz(file: File): Promise<DocCozumSonucu> {
     "application/octet-stream",
   ];
   if (file.type && !izinliMime.includes(file.type)) {
-    return { ok: false, error: "Gecersiz DOC dosya turu." };
+    return { ok: false, error: "Geçersiz Word (.doc) dosya türü." };
   }
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);

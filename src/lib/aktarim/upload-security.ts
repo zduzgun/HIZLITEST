@@ -43,38 +43,38 @@ function imageSignature(bytes: Uint8Array): { mime: string; extension: string } 
 }
 
 export async function validateImageFile(file: File): Promise<UploadValidation> {
-  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Gecersiz dosya adi." };
-  if (file.size <= 0) return { ok: false, error: "Bos dosya yuklenemez." };
+  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Geçersiz dosya adı." };
+  if (file.size <= 0) return { ok: false, error: "Boş dosya yüklenemez." };
   if (file.size > IMAGE_MAX_BYTES) return { ok: false, error: "Resim en fazla 5 MB olabilir." };
   const detected = imageSignature(await prefix(file));
-  if (!detected) return { ok: false, error: "Yalniz PNG, JPEG, GIF veya WebP resmi kabul edilir." };
+  if (!detected) return { ok: false, error: "Yalnız PNG, JPEG, GIF ya da WebP resmi kabul edilir." };
   const ext = extension(file.name);
   if (!ext) return { ok: false, error: "Dosya uzantisi gerekli." };
   const allowedExt = detected.extension === "jpg" ? ["jpg", "jpeg"] : [detected.extension];
   if (ext && !allowedExt.includes(ext)) return { ok: false, error: "Dosya uzantisi ile icerigi uyusmuyor." };
   if (file.type && file.type !== detected.mime && !(detected.mime === "image/jpeg" && file.type === "image/jpg")) {
-    return { ok: false, error: "Dosya turu ile icerigi uyusmuyor." };
+    return { ok: false, error: "Dosya türü ile içeriği uyuşmuyor." };
   }
   return { ok: true, ...detected };
 }
 
 export async function validateDocxFile(file: File): Promise<UploadValidation> {
-  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Gecersiz dosya adi." };
-  if (extension(file.name) !== "docx") return { ok: false, error: "Yalniz .docx dosyasi kabul edilir." };
-  if (file.size <= 0) return { ok: false, error: "Bos dosya yuklenemez." };
-  if (file.size > DOCX_MAX_BYTES) return { ok: false, error: "DOCX dosyasi en fazla 10 MB olabilir." };
+  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Geçersiz dosya adı." };
+  if (extension(file.name) !== "docx") return { ok: false, error: "Yalnız .docx dosyası kabul edilir." };
+  if (file.size <= 0) return { ok: false, error: "Boş dosya yüklenemez." };
+  if (file.size > DOCX_MAX_BYTES) return { ok: false, error: "Word dosyası en fazla 10 MB olabilir." };
   if (file.type && ![DOCX_MIME, "application/zip", "application/octet-stream"].includes(file.type)) {
-    return { ok: false, error: "Gecersiz DOCX dosya turu." };
+    return { ok: false, error: "Geçersiz Word dosya türü." };
   }
   const bytes = await prefix(file, 4);
   const zip = starts(bytes, [0x50, 0x4b, 0x03, 0x04]) || starts(bytes, [0x50, 0x4b, 0x05, 0x06]) || starts(bytes, [0x50, 0x4b, 0x07, 0x08]);
-  return zip ? { ok: true, mime: DOCX_MIME, extension: "docx" } : { ok: false, error: "Dosya gecerli bir DOCX arsivi degil." };
+  return zip ? { ok: true, mime: DOCX_MIME, extension: "docx" } : { ok: false, error: "Dosya geçerli bir Word (.docx) belgesi değil." };
 }
 
 export async function validateOptikFile(file: File): Promise<UploadValidation> {
-  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Gecersiz dosya adi." };
+  if (!guvenliDosyaAdi(file.name)) return { ok: false, error: "Geçersiz dosya adı." };
   if (!["dat", "txt"].includes(extension(file.name))) return { ok: false, error: "Yalniz .dat veya .txt dosyasi kabul edilir." };
-  if (file.size <= 0) return { ok: false, error: "Bos dosya yuklenemez." };
+  if (file.size <= 0) return { ok: false, error: "Boş dosya yüklenemez." };
   if (file.size > OPTIK_MAX_BYTES) return { ok: false, error: "Optik dosyasi en fazla 2 MB olabilir." };
   if (file.type && !["text/plain", "application/octet-stream"].includes(file.type)) {
     return { ok: false, error: "Gecersiz optik dosya turu." };
@@ -91,16 +91,16 @@ export async function imageDataUriToValidatedFile(dataUri: string): Promise<{ fi
   }
   const [, declaredMime, encoded] = match;
   if (!encoded || encoded.length % 4 !== 0 || encoded.length > Math.ceil(IMAGE_MAX_BYTES / 3) * 4 + 4) {
-    throw new Error("Gecersiz resim verisi.");
+    throw new Error("Geçersiz resim verisi.");
   }
 
   let binary: string;
   try {
     binary = atob(encoded);
   } catch {
-    throw new Error("Gecersiz resim verisi.");
+    throw new Error("Geçersiz resim verisi.");
   }
-  if (!binary || binary.length > IMAGE_MAX_BYTES) throw new Error("Gecersiz resim verisi.");
+  if (!binary || binary.length > IMAGE_MAX_BYTES) throw new Error("Geçersiz resim verisi.");
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
   const mime = declaredMime.toLowerCase() === "image/jpg" ? "image/jpeg" : declaredMime.toLowerCase();
   const file = new File([bytes], `gorsel.${mime === "image/jpeg" ? "jpg" : mime.split("/")[1]}`, { type: mime });
