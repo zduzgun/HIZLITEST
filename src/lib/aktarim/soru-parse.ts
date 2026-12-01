@@ -630,7 +630,7 @@ function bitir(
   let dogruIndex = harf ? HARFLER.indexOf(harf) : null;
   if (dogruIndex !== null && (dogruIndex < 0 || dogruIndex >= cur.opt.length)) dogruIndex = null;
   let uyari: string | undefined;
-  if (cur.opt.length !== 5) uyari = `${cur.opt.length} şık bulundu (5 olmalı)`;
+  if (cur.opt.length !== 4 && cur.opt.length !== 5) uyari = `${cur.opt.length} şık bulundu (4 ya da 5 olmalı)`;
   else if (dogruIndex === null) uyari = "Doğru şık anahtarda yok";
   const kok = cur.kok.trim();
   const opt = cur.opt.map((o) => metinKuyrukTemizle(o));

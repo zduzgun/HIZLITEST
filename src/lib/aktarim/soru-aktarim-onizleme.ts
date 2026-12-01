@@ -18,7 +18,8 @@ export interface OnizSoru {
 }
 
 export function onizSoruYap(s: KaynakSoru): OnizSoru {
-  const varsayilan = s.secenekler.length === 5 && s.dogruIndex === null;
+  const sikSayisiGecerli = (n: number) => n === 4 || n === 5;
+  const varsayilan = sikSayisiGecerli(s.secenekler.length) && s.dogruIndex === null;
   return {
     no: s.no, kok: s.kok, kokHtml: s.kokHtml ?? null,
     gorselSayisi: s.gorseller?.length ?? 0,
@@ -32,9 +33,9 @@ export function onizSoruYap(s: KaynakSoru): OnizSoru {
 }
 
 export function aktarilabilirSoru(s: OnizSoru): boolean {
-  return s.secenekler.length === 5 && s.secenekler.every(x => x.trim().length > 0)
+  return (s.secenekler.length === 4 || s.secenekler.length === 5) && s.secenekler.every(x => x.trim().length > 0)
     && s.dogruIndex !== null && Number.isInteger(s.dogruIndex)
-    && s.dogruIndex >= 0 && s.dogruIndex < 5 && s.aktarimEngelleri.length === 0;
+    && s.dogruIndex >= 0 && s.dogruIndex < s.secenekler.length && s.aktarimEngelleri.length === 0;
 }
 
 export function dogruSeciminiUygula(s: OnizSoru, idx: number): OnizSoru {
@@ -73,7 +74,7 @@ export function onizSoruyuDuzenle(
       : 0;
   const eksikler: string[] = [];
   if (!kok) eksikler.push("Soru kökü boş veya sınırı belirsiz.");
-  if (secenekler.length !== 5) eksikler.push(`${secenekler.length} şık bulundu (5 olmalı).`);
+  if (secenekler.length !== 4 && secenekler.length !== 5) eksikler.push(`${secenekler.length} şık bulundu (4 ya da 5 olmalı).`);
   else if (secenekler.some((x) => !x)) eksikler.push("Boş seçenek içeriği var.");
 
   for (const engel of s.aktarimEngelleri) {

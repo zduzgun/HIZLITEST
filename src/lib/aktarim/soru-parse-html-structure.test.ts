@@ -368,11 +368,19 @@ test("aynı ve geriye dönen gerçek numaralar görünür ve engelli", () => {
   assert.equal(r.sorular[0].dogruIndex, null);
   assert.equal(r.sorular[1].dogruIndex, null);
 });
-for (const n of [0, 3, 4, 6]) test(`${n} seçenekli tanınabilir soru atılmaz ve engellenir`, () => {
+// HIZLITEST: 4 şık geçerlidir (MediCalender yalnız 5 kabul eder); 4 şıklı soru atılmaz ve engellenmez.
+for (const n of [0, 3, 6]) test(`${n} seçenekli tanınabilir soru atılmaz ve engellenir`, () => {
   const q = soruAyristirHtml(`<p>1. Hangi örnek uygundur?</p>${choices(n)}`).sorular[0];
   assert.ok(q);
   assert.equal(q.secenekler.length, n);
   blocked(q);
+});
+test("4 seçenekli tanınabilir soru atılmaz ve aktarılabilir", () => {
+  const q = soruAyristirHtml(`<p>1. Hangi örnek uygundur?</p>${choices(4)}`).sorular[0];
+  assert.ok(q);
+  assert.equal(q.secenekler.length, 4);
+  assert.deepEqual(q.aktarimEngelleri, []);
+  assert.equal(aktarilabilirSoru(onizSoruYap(q)), true);
 });
 test("boş kök ve belirsiz yeni aday görünür", () => {
   const r = soruAyristirHtml(`<p>1.</p>${choices()}<p>2. Belirsiz ifade</p>`);

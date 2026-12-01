@@ -52,7 +52,7 @@ function etiketsizSecenekParcasiMi(p: BelgeParcasi, sahip: Element | null): bool
 function bitir(b: Birikim, key: Map<number, string>, topluHarf: string | null): HtmlSoru {
   const kok = b.kok.filter((p) => p.tip !== "tablo").map((p) => p.metin).filter(Boolean).join("\n").trim();
   if (!kok) b.engeller.push("Soru kökü boş veya sınırı belirsiz.");
-  if (b.opt.length !== 5) b.engeller.push(`${b.opt.length} şık bulundu (5 olmalı).`);
+  if (b.opt.length !== 4 && b.opt.length !== 5) b.engeller.push(`${b.opt.length} şık bulundu (4 ya da 5 olmalı).`);
   if (b.opt.some((o) => !o.trim())) b.engeller.push("Boş seçenek içeriği var.");
   const rich = b.kok.some((p) => p.tabloSayisi || p.gorseller.length || /<(?:strong|b|u|em|i|sup|sub)>/.test(p.html) || altMaddeMi(p.metin)) || kok.includes("\n");
   const kokHtml = rich ? b.kok.map((p) => p.tip === "tablo" ? p.html : `<p>${p.html}</p>`).join("\n") : null;
@@ -240,7 +240,7 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
   if (topluHarf) {
     for (const q of sorular) {
       if (!key.has(q.no)) key.set(q.no, topluHarf);
-      if (q.dogruIndex === null && q.secenekler.length === 5) {
+      if (q.dogruIndex === null && (q.secenekler.length === 4 || q.secenekler.length === 5)) {
         const idx = HARFLER.indexOf(topluHarf);
         if (idx >= 0) {
           q.dogruIndex = idx;
