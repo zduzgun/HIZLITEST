@@ -130,6 +130,12 @@ describe("kitapcikHtml", () => {
     expect(html).toMatch(/img\s*\{[^}]*max-height:\s*120mm/);
   });
 
+  it("uzun kelime ve geniş tablo sütundan taşmaz", () => {
+    expect(html).toMatch(/\.soru\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(html).toMatch(/td,\s*th\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(html).toMatch(/\.soru table\s*\{[^}]*max-width:\s*100%/);
+  });
+
   it("soru bölünmez, iki sütun, A4", () => {
     expect(html).toMatch(/\.soru\s*\{[^}]*break-inside:\s*avoid/);
     expect(html).toMatch(/column-count:\s*2/);

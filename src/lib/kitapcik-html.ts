@@ -17,7 +17,8 @@ body { font-family: 'Noto Sans', sans-serif; font-size: 10pt; line-height: 1.35;
 .kapak table.ogrenci td { border: 1px solid #000; padding: 3mm; height: 11mm; }
 .kapak ol.yonerge { text-align: left; margin-top: 8mm; }
 .sorular { column-count: 2; column-gap: 8mm; column-rule: 0.3pt solid #999; }
-.soru { break-inside: avoid; page-break-inside: avoid; margin: 0 0 5mm; }
+.soru { break-inside: avoid; page-break-inside: avoid; margin: 0 0 5mm; overflow-wrap: anywhere; }
+.soru table { max-width: 100%; }
 .soru .no { font-weight: 700; margin-right: 1.5mm; }
 .soru .kok p { margin: 0 0 1.5mm; }
 .soru .kok p:first-child { display: inline; }
@@ -28,7 +29,7 @@ body { font-family: 'Noto Sans', sans-serif; font-size: 10pt; line-height: 1.35;
 .grup-baslik .yonerge { font-weight: 700; margin: 0 0 1.5mm; }
 img { max-width: 100%; max-height: 120mm; display: block; margin: 1.5mm 0; }
 table { border-collapse: collapse; }
-td, th { border: 0.5pt solid #000; padding: 0.8mm 1.5mm; }
+td, th { border: 0.5pt solid #000; padding: 0.8mm 1.5mm; overflow-wrap: anywhere; }
 .anahtar-sayfa h1 { font-size: 14pt; text-align: center; }
 .anahtar { break-inside: avoid; margin: 0 0 8mm; }
 .anahtar h2 { font-size: 12pt; margin: 0 0 2mm; }
