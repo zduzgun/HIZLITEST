@@ -147,8 +147,9 @@ Sınav kaydı değişmezdir: soruların o anki içeriği sınava kopyalanır, ki
 
 - .docx, mammoth ile HTML'e çevrilir, taşınan ayrıştırıcıdan geçer.
 - PNG/JPG resimler doğrudan gömülür.
-- EMF/WMF resimler (Word'ün eski vektör biçimi) Rust tarafında Windows'un GDI+ kütüphanesiyle PNG'ye çevrilir. Bu henüz denenmedi; uygulamanın ilk teknik doğrulamasıdır. Çalışmazsa yedek davranış: resmin yerinde uyarı, "resmi PNG olarak yapıştırın" iletisi; aktarma yine çalışır.
-- Eski .doc dosyaları desteklenmez; "Word'de .docx olarak kaydedin" iletisi gösterilir.
+- EMF/WMF resimler (Word'ün eski vektör biçimi) Rust tarafında Windows GDI ile PNG'ye çevrilir (Plan 1'de doğrulandı, Plan 2a'da gerçek uygulamada uçtan uca denendi). Çevrilemezse soru "görsel kayıp" engeliyle işaretlenir ve dosya için "resmi PNG olarak kaydedin" uyarısı çıkar; aktarmanın geri kalanı çalışır.
+- Eski .doc (Word 97-2003) dosyaları da okunur: MediCalender ayrıştırıcısıyla taşındı, yalnız metin (resim ve tablo gelmez). Resimli eski belgeler için "Word'de .docx olarak kaydedin" önerilir.
+- Şıklardaki kalın/italik biçim aktarmada korunmaz (ayrıştırıcı şıkları düz metin tutar); alt ve üst simge korunur. Kökteki biçim tam korunur.
 - **Word havuzu (kullanıcı isteği, 01.12.2026):** aktarma ekranına birden çok .docx aynı anda bırakılabilir (sürükle-bırak ya da çoklu dosya seçimi). Her dosya ayrı ayrı otomatik ayrıştırılır; önizleme dosya bazında gruplanır, her sorunun hangi dosyadan geldiği görünür. Bir dosya okunamazsa diğerleri etkilenmez, o dosya için hata gösterilir. Onaylanan sorular seçili ders (ve isteğe bağlı konu) altında havuza eklenir; Word dosyasının kendisi saklanmaz.
 - **Doğru cevap:** belgede cevap anahtarı algılanırsa (MediCalender ayrıştırıcısının desteklediği biçimler) o kullanılır; algılanmazsa doğru cevap varsayılan A olur ve soru önizlemede "anahtar bulunamadı, varsayılan A" uyarısıyla işaretlenir. Hoca önizlemede değiştirebilir.
 - Soru *üretimi* (ders notundan yeni soru yazma) kapsam dışıdır: yapay zekâ ve ağ erişimi gerektirir, ağsız çalışma anti-hedefiyle çelişir. Aktarma yalnız belgede zaten yazılı soruları çıkarır.
