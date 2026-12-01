@@ -99,6 +99,20 @@ Her bulgu şu bilgilerle yazılsın: `dosya:satır`, somut senaryo, önem (kriti
 3. Küçük, ertelendi: `sinavGirdisiHazirla`, kitapçık üretecini parametre almadığı için deterministik sınanamıyor.
 4. Küçük, ertelendi: çok dosyalı grup aktarımının ekran testi yok (saf işlev testi var).
 
+**agy** (Codex'in işleri üzerine): davranış değişikliği, hata, metin farkı, em dash ya da kapsam dışı değişiklik yok. İki küçük test boşluğu var:
+1. `sinav_sorularini_oku` grup sütunlarını konuma göre okuyor, ama hiçbir Rust testi gruplu sorulu bir sınavı kaydedip geri okumuyor.
+2. `wordDosyasiniDogrula` içinde 10 MB sınırı ve uyumsuz MIME türü (`.doc`/`.docx` ayrı ayrı) sınanmıyor.
+
+### Görev: Codex test ekleme (agy inceleme bulguları)
+Yalnız test eklenecek; üretim kodu değişmeyecek. Bir test kırmızı çıkarsa kodu düzeltme, son mesajda bildir.
+1. `src-tauri/src/depo/testler/sinav.rs`: gruplu sorular içeren bir sınav kaydedilsin ve geri okunsun. `grup_anahtari`, `grup_sira` ve `grup_ortak_html` alanları dolu ve birbirinden farklı değerlerde olsun ki sütun sırası karışırsa test yakalasın. Doğrulama: `cargo test --manifest-path src-tauri/Cargo.toml`.
+2. `src/lib/aktarim/dosya-oku.test.ts` (ya da `upload-security` için yeni bir test dosyası):
+   - 10 MB üstü `.doc` ve `.docx` reddedilsin, her biri kendi hata metniyle;
+   - `application/msword` türündeki `.docx` reddedilsin;
+   - `application/msword` türündeki `.doc` kabul edilsin.
+   Doğrulama: `npx vitest run src/lib`.
+Kurallar: commit yapma, em dash kullanma. Son mesajda eklenen testleri ve sonuçları yaz; not kasasına yazmaya çalışma.
+
 ### Görev: agy aktarma planı refaktörü (Adım 2)
 Bugün `src/ekranlar/AktarmaPaneli.tsx` içinde kayıt planı `useMemo` içinde kuruluyor (satır 102 civarı), grup indeksleri ise `kaydet` içinde ayrıca hesaplanıyor. Bu ikisi tek bir saf işlevde birleşsin. Davranış değişmeyecek.
 1. Önce `src/lib/aktarim/kayit-plani.test.ts` yazılsın. İşlev: `kayitPlaniKur(kaynaklar)`. Her kaynağın biçimi: `{ sorular: OnizSoru[]; secili: boolean[]; grupSakla: Record<string, boolean> }`. Dönüş: `{ satirlar: { soru: OnizSoru; grupsuz: boolean }[]; gruplar: GrupTanimi[] }`. `GrupTanimi` `src/lib/depo.ts` içinde tanımlı. Testler şunları kapsasın:
