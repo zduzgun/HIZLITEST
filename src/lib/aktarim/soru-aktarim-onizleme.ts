@@ -1,7 +1,7 @@
 import { kokMetniniHtmlYap, type AyristirilmisSoru } from "./soru-parse";
 import type { HtmlSoru } from "./soru-parse-html";
 
-type KaynakSoru = AyristirilmisSoru & Partial<Pick<HtmlSoru, "gorseller" | "aktarimEngelleri" | "bicimNotlari">>;
+type KaynakSoru = AyristirilmisSoru & Partial<Pick<HtmlSoru, "gorseller" | "aktarimEngelleri" | "bicimNotlari" | "ortak" | "ortaksizKokHtml">>;
 
 export interface OnizSoru {
   no: number;
@@ -15,6 +15,8 @@ export interface OnizSoru {
   uyari?: string;
   aktarimEngelleri: string[];
   bicimNotlari: string[];
+  ortak?: { ilk: number; son: number; html: string };
+  ortaksizKokHtml?: string;
 }
 
 export function onizSoruYap(s: KaynakSoru): OnizSoru {
@@ -29,6 +31,7 @@ export function onizSoruYap(s: KaynakSoru): OnizSoru {
     uyari: varsayilan ? "Doğru şık algılanmadı, varsayılan A — kontrol edin" : s.uyari,
     aktarimEngelleri: [...(s.aktarimEngelleri ?? [])],
     bicimNotlari: [...(s.bicimNotlari ?? [])],
+    ...(s.ortak ? { ortak: { ...s.ortak }, ortaksizKokHtml: s.ortaksizKokHtml } : {}),
   };
 }
 

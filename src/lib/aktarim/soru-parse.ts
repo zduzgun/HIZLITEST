@@ -109,7 +109,7 @@ export function sikHarfi(ln: string): { idx: number; metin: string } | null {
 // soru sanilmaz; boylece kitapcik kapagi sahte soru uretmez.
 export function ortakSoruAraligi(ln: string): { ilk: number; son: number } | null {
   const match = ln.trim().match(/^(?:soru(?:lar)?|questions?)\s+(\d{1,3})\s*[-–—]\s*(\d{1,3})(?:\s|[.:])/i)
-    ?? ln.trim().match(/^(\d{1,3})\s*(?:ve|[-–—])\s*(\d{1,3})\s*(?:no(?:lu|[.]?\s*lu)?|numaralı)?\s*sorular[ıi]\s+(?:aşağıdaki|verilen)\s+(?:bilgiye|metne|açıklamaya|tabloya)\s+göre\s+(?:cevaplandırınız|yanıtlayınız)[.!]*$/i);
+    ?? ln.trim().match(/^(\d{1,3})\s*(?:ve|[-–—])\s*(\d{1,3})\.?\s*(?:no(?:lu|[.]?\s*lu)?|numaralı)?\s*sorular[ıi]\s+(?:aşağıdaki|verilen)\s+(?:bilgiye|metne|açıklamaya|tabloya|şekle|vakaya)\s+göre\s+(?:cevaplandırınız|cevaplayınız|yanıtlayınız)[.!]*$/i);
   if (!match) return null;
   const ilk = Number(match[1]), son = Number(match[2]);
   return ilk > 0 && son >= ilk && son - ilk < 50 ? { ilk, son } : null;

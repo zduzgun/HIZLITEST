@@ -6,6 +6,10 @@ import { ayriBolum, bildirilenSoruSayisi, kapakSonu, sonEkMi, type AyriBelgeBolu
 
 export interface HtmlSoru {
   no: number;
+  /** HIZLITEST: ortak metin (vaka/şekil) aralığı; html yönerge satırını içermez. */
+  ortak?: { ilk: number; son: number; html: string };
+  /** HIZLITEST: ortak metin çıkarılmış kök (grup olarak saklanırsa kullanılır). */
+  ortaksizKokHtml?: string;
   kok: string;
   kokHtml: string | null;
   gorseller: string[];
@@ -29,6 +33,7 @@ interface Birikim {
   opt: string[];
   engeller: string[];
   notlar: string[];
+  ortak?: { ilk: number; son: number; parts: BelgeParcasi[] };
 }
 function unique(values: string[]) { return [...new Set(values)]; }
 function numarayiAt(html: string): string {
@@ -49,6 +54,9 @@ function etiketsizSecenekParcasiMi(p: BelgeParcasi, sahip: Element | null): bool
     && !sayfaBasligiMi(p) && !anahtarBasligiMi(p.metin)
     && !topluAnahtarHarfi(p.metin) && !kapanisDilegiMi(p.metin);
 }
+function parcalarHtml(parts: BelgeParcasi[]): string {
+  return parts.map((p) => p.tip === "tablo" ? p.html : `<p>${p.html}</p>`).join("\n");
+}
 function bitir(b: Birikim, key: Map<number, string>, topluHarf: string | null): HtmlSoru {
   const kok = b.kok.filter((p) => p.tip !== "tablo").map((p) => p.metin).filter(Boolean).join("\n").trim();
   if (!kok) b.engeller.push("Soru kökü boş veya sınırı belirsiz.");
@@ -64,7 +72,11 @@ function bitir(b: Birikim, key: Map<number, string>, topluHarf: string | null): 
   return { no: b.no, kok, kokHtml, gorseller: b.kok.flatMap((p) => p.gorseller),
     secenekler: b.opt.map(metinKuyrukTemizle), dogruIndex,
     uyari: blockers.length ? blockers.join(" ") : dogruIndex === null ? "Doğru şık anahtarda yok" : undefined,
-    aktarimEngelleri: blockers, bicimNotlari: unique(b.notlar) };
+    aktarimEngelleri: blockers, bicimNotlari: unique(b.notlar),
+    ...(b.ortak ? {
+      ortak: { ilk: b.ortak.ilk, son: b.ortak.son, html: parcalarHtml(b.ortak.parts.slice(1)) },
+      ortaksizKokHtml: parcalarHtml(b.kok.filter((p) => !b.ortak!.parts.includes(p))),
+    } : {}) };
 }
 
 export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulandi?: boolean } = {}): HtmlAyristirmaSonucu {
@@ -155,6 +167,7 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
       for (const context of ortaklar.filter(x => candidate.no >= x.ilk && candidate.no <= x.son)) {
         cur.kok.push(...context.parts); cur.engeller.push(...context.parts.flatMap(x => x.engeller));
         cur.notlar.push(`${context.ilk}–${context.son} sorularının ortak açıklaması korundu.`);
+        cur.ortak ??= context;
         context.parts.forEach(x => owned.add(x));
       }
       choiceList = null;
