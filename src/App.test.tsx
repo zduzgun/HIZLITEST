@@ -7,7 +7,7 @@ const depo = vi.hoisted(() => ({
   dersListele: vi.fn(), dersEkle: vi.fn(), konuListele: vi.fn(), konuEkle: vi.fn(),
   soruListele: vi.fn(), soruSil: vi.fn(), soruKaydet: vi.fn(),
   ayarGetir: vi.fn(), ayarKaydet: vi.fn(), sinavKaydet: vi.fn(), sinavListele: vi.fn(), sinavGetir: vi.fn(),
-  yedekDurumu: vi.fn(), yedekAl: vi.fn(), yedekOzeti: vi.fn(), geriYukle: vi.fn(),
+  yedekDurumu: vi.fn(), yedekAl: vi.fn(), yedekOzeti: vi.fn(), geriYukle: vi.fn(), veriKlasoruYolu: vi.fn(),
 }));
 vi.mock("./lib/depo", () => depo);
 vi.mock("./lib/pdf", () => ({ pdfOlarakKaydet: vi.fn() }));
@@ -25,6 +25,7 @@ beforeEach(() => {
   depo.ayarGetir.mockResolvedValue({ ustSatirlar: [], sinavAdi: "", tarih: "", sureDakika: 60, yonergeler: [] });
   depo.sinavListele.mockResolvedValue([]);
   depo.yedekDurumu.mockResolvedValue({ sonYedek: null, soruSayisi: 0, enEskiSoru: null });
+  depo.veriKlasoruYolu.mockResolvedValue("C:\\Kullanici\\AppData\\Roaming\\HIZLITEST");
 });
 afterEach(() => {
   cleanup();

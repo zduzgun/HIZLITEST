@@ -15,6 +15,7 @@ import Ayarlar from "./Ayarlar";
 let onGeriYuklendi: ReturnType<typeof vi.fn<(guvenlik: string) => void>>;
 beforeEach(() => {
   depo.ayarGetir.mockResolvedValue({ ustSatirlar: ["T.C."], sinavAdi: "", tarih: "", sureDakika: 60, yonergeler: [] });
+  depo.veriKlasoruYolu.mockResolvedValue("C:\\Kullanici\\AppData\\Roaming\\HIZLITEST");
   onGeriYuklendi = vi.fn<(guvenlik: string) => void>();
 });
 afterEach(() => {

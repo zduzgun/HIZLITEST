@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const depo = vi.hoisted(() => ({ ayarGetir: vi.fn(), ayarKaydet: vi.fn() }));
+const depo = vi.hoisted(() => ({
+  ayarGetir: vi.fn(), ayarKaydet: vi.fn(),
+  veriKlasoruYolu: vi.fn(() => Promise.resolve("C:\\Kullanici\\AppData\\Roaming\\HIZLITEST")),
+}));
 vi.mock("../lib/depo", () => depo);
 
 import Ayarlar from "./Ayarlar";
