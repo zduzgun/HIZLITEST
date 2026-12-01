@@ -38,8 +38,9 @@ async function docxOku(ad: string, buffer: ArrayBuffer, resimCevir: ResimCeviric
         const tur = (resim.contentType || "").toLowerCase();
         if (tur.includes("emf") || tur.includes("wmf")) {
           try {
-            // Node'da Buffer (Uint8Array), tarayıcıda ArrayBuffer gelir.
-            const veri: unknown = await resim.read();
+            // read() baytları Node'a özgü Buffer.from ile sarar; WebView2'de Buffer yoktur.
+            // readAsArrayBuffer her iki ortamda da çalışır (pratikte Uint8Array döner).
+            const veri: unknown = await resim.readAsArrayBuffer();
             const baytlar = veri instanceof Uint8Array ? veri : new Uint8Array(veri as ArrayBuffer);
             return { src: await resimCevir(baytlar) };
           } catch {

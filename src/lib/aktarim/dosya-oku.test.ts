@@ -1,5 +1,5 @@
 // Dosya -> önizleme hattı. Bütün Word dosyaları test içinde sentetik üretilir.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { strToU8 } from "fflate";
 import { createRequire } from "node:module";
 import { numberedDocx, wordP } from "./test-docx-fixture";
@@ -79,6 +79,27 @@ describe("wordDosyasiniOku", () => {
     if (!r.ok) return;
     expect(r.sorular[0].kokHtml).toContain("data:image/png;base64,iVBORw0KGgo=");
     expect(r.sorular[0].aktarimEngelleri).toEqual([]);
+  });
+
+  it("tarayıcıda (Buffer yokken) EMF baytları çeviriciye ulaşır", async () => {
+    // WebView2'de Node'un Buffer'ı yoktur; Buffer.from çağrısı orada "Buffer is not defined" verir.
+    // Yalnız mammoth'un resim okumasındaki çağrı bozulur; JSZip gibi diğer Node kullanımları etkilenmez.
+    const asil = Buffer.from.bind(Buffer) as (...a: unknown[]) => Buffer;
+    const casus = vi.spyOn(Buffer, "from").mockImplementation(((...args: unknown[]) => {
+      if (/mammoth[\\/]lib[\\/]documents/.test(new Error().stack ?? "")) throw new ReferenceError("Buffer is not defined");
+      return asil(...args);
+    }) as typeof Buffer.from);
+    let gelen = 0;
+    try {
+      const r = await wordDosyasiniOku(dosya("emf.docx", emfliDocx()), async (veri) => {
+        gelen = veri.length;
+        return "data:image/png;base64,iVBORw0KGgo=";
+      });
+      expect(gelen).toBe("SENTETIK-EMF-BAYTLARI".length);
+      expect(r.ok && r.sorular[0].aktarimEngelleri).toEqual([]);
+    } finally {
+      casus.mockRestore();
+    }
   });
 
   it("EMF çevrilemezse engel", async () => {
