@@ -10,9 +10,10 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
   - SignPath Foundation zorunlu politika ve dokümantasyon dosyaları eklendi (`CODE_SIGNING_POLICY.md`, `SECURITY.md`, `.signpath/artifact-configuration.xml`, `docs/SIGNPATH-BASVURU.md`), `README.md` Türkçe + İngilizce özet ve SignPath atfıyla güncellendi.
   - Microsoft Store için MSIX bildirim şablonu (`msix/AppxManifest.xml`), paketleme betiği (`scripts/msix-paket.ps1`) ve yayınlama kılavuzu (`docs/MICROSOFT-STORE.md`) eklendi.
   - `.github/workflows/surum.yml` iki aşamalı paketleme + SignPath imzalama ve isteğe bağlı MSIX üretimi ile güncellendi.
+  - Varsayılan Tauri uygulama simgeleri yerine HIZLITEST yeşil onay simgesi (`src-tauri/icons/hizlitest-ikon.svg` üzerinden tüm PNG/ICO/Store boyutları) üretildi.
   - Sözleşme testleri eklendi (`src/surum-akisi.test.ts`, `src/paket-betigi.test.ts`).
 - Test sonuçları: Vitest 37 dosya / 374 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 59 test yeşil, `MakeAppx` ile yerel `.msix` üretimi doğrulandı.
-- Durum: tamamlandı (`imzalama/signpath-hazirlik` dalında, birleştirilmedi; depo görünürlüğü ve SignPath/Store adımları kullanıcı onayında).
+- Durum: tamamlandı (kullanıcı onayıyla `main` dalına birleştirilip GitHub'a gönderildi; depo görünürlüğü ve SignPath/Store adımları kullanıcıya aktarıldı).
 
 ## 2026-12-02: v0.2.0 sürüm hazırlığı ve main birleştirme (kullanıcı onayıyla)
 - Yapan: Antigravity (agy).
