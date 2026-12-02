@@ -82,6 +82,25 @@ impl Depo {
         self.conn.execute("DELETE FROM soru WHERE id = ?1", [id])?;
         Ok(())
     }
+
+    /// Seçilen soruları tek işlemde siler; etkilenen soru sayısını döner.
+    /// Daha önce kaydedilmiş sınavlar etkilenmez (`kaynak_soru_id` NULL olur).
+    pub fn soru_toplu_sil(&self, idler: &[i64]) -> Sonuc<usize> {
+        if idler.is_empty() {
+            return Ok(0);
+        }
+        let tx = self.conn.unchecked_transaction()?;
+        let mut silinen = 0usize;
+        for &id in idler {
+            silinen += tx.execute("DELETE FROM soru WHERE id = ?1", [id])?;
+        }
+        tx.execute(
+            "DELETE FROM soru_grubu WHERE NOT EXISTS (SELECT 1 FROM soru WHERE soru.grup_id = soru_grubu.id)",
+            [],
+        )?;
+        tx.commit()?;
+        Ok(silinen)
+    }
 }
 
 pub(crate) fn soru_yaz(tx: &rusqlite::Transaction<'_>, g: &SoruGirdi) -> Sonuc<i64> {

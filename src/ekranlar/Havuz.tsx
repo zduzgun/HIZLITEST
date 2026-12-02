@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AraSimgesi,
   ArtiSimgesi,
+  CopSimgesi,
   GrupSimgesi,
   HataSimgesi,
   KalemSimgesi,
@@ -19,7 +20,9 @@ import AdDegistirFormu, { type AdDegisen } from "./havuz/AdDegistirFormu";
 import DersCubugu from "./havuz/DersCubugu";
 import GrupPaneli from "./havuz/GrupPaneli";
 import SoruKarti from "./havuz/SoruKarti";
+import TopluSilPaneli from "./havuz/TopluSilPaneli";
 import { useGrupKipi } from "./havuz/useGrupKipi";
+import { useTopluSilKipi } from "./havuz/useTopluSilKipi";
 
 const kucukHarf = (s: string) => s.toLocaleLowerCase("tr");
 
@@ -70,9 +73,21 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
     hataYakala,
   );
 
+  const topluSil = useTopluSilKipi(
+    (silinenIdler, silinenSayi) => {
+      const kume = new Set(silinenIdler);
+      setSorular((x) => x.filter((y) => !kume.has(y.id)));
+      setBilgi(`${silinenSayi} soru havuzdan silindi.`);
+      setHata(null);
+    },
+    hataYakala,
+  );
+  const { kapat: topluSilKapat } = topluSil;
+
   useEffect(() => {
     setKonuSuzgec(null);
-  }, [dersId]);
+    topluSilKapat();
+  }, [dersId, topluSilKapat]);
 
   useEffect(() => {
     void yenile();
@@ -84,6 +99,12 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
       (s) => (konuSuzgec === null || s.konuId === konuSuzgec) && (!aranan || kucukHarf(duzMetin(s.kokHtml)).includes(aranan)),
     );
   }, [sorular, konuSuzgec, arama]);
+
+  const gorunenSeciliSayi = useMemo(
+    () => gorunen.filter((s) => topluSil.secim.includes(s.id)).length,
+    [gorunen, topluSil.secim],
+  );
+  const hepsiSecili = gorunen.length > 0 && gorunenSeciliSayi === gorunen.length;
 
   async function dersiEkle() {
     try {
@@ -208,7 +229,7 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
         </section>
       )}
 
-      {dersId !== null && grup.acik && (
+      {dersId !== null && duzenlenen === null && !aktarmaAcik && grup.acik && (
         <GrupPaneli
           secimSayisi={grup.secim.length}
           metin={grup.metin}
@@ -218,13 +239,25 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
         />
       )}
 
+      {dersId !== null && duzenlenen === null && !aktarmaAcik && topluSil.acik && (
+        <TopluSilPaneli
+          seciliSayi={gorunenSeciliSayi}
+          gorunenSayi={gorunen.length}
+          hepsiSecili={hepsiSecili}
+          siliniyor={topluSil.siliniyor}
+          onTumunuDegistir={() => topluSil.tumunuDegistir(gorunen)}
+          onSil={() => void topluSil.sil(gorunen)}
+          onVazgec={topluSil.kapat}
+        />
+      )}
+
       {dersId !== null && duzenlenen === null && !aktarmaAcik && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setDuzenlenen("yeni")}
+                onClick={() => { topluSil.kapat(); grup.kapat(); setDuzenlenen("yeni"); }}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-teal-800"
               >
                 <ArtiSimgesi className="h-4 w-4" />
@@ -232,7 +265,7 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
               </button>
               <button
                 type="button"
-                onClick={() => { setBilgi(null); setAktarmaAcik(true); }}
+                onClick={() => { topluSil.kapat(); grup.kapat(); setBilgi(null); setAktarmaAcik(true); }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-teal-50 px-3.5 py-2 text-sm font-medium text-teal-800 transition hover:bg-teal-100"
               >
                 <YukleSimgesi className="h-4 w-4" />
@@ -241,11 +274,22 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
               {!grup.acik && (
                 <button
                   type="button"
-                  onClick={grup.ac}
+                  onClick={() => { topluSil.kapat(); grup.ac(); }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 >
                   <GrupSimgesi className="h-4 w-4" />
                   <span>Grup yap</span>
+                </button>
+              )}
+              {!topluSil.acik && (
+                <button
+                  type="button"
+                  disabled={sorular.length === 0}
+                  onClick={() => { grup.kapat(); setBilgi(null); topluSil.ac(); }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100/70 disabled:opacity-40"
+                >
+                  <CopSimgesi className="h-4 w-4" />
+                  <span>Toplu sil</span>
                 </button>
               )}
             </div>
@@ -305,6 +349,9 @@ export default function Havuz({ yenile: yenileSinyali = 0 }: { aktif?: boolean; 
                   grupKipi={grup.acik}
                   grupSecili={grup.secim.includes(s.id)}
                   onGrupSec={(secili) => grup.sec(s.id, secili)}
+                  topluSilKipi={topluSil.acik}
+                  silSecili={topluSil.secim.includes(s.id)}
+                  onSilSec={(secili) => topluSil.sec(s.id, secili)}
                   onDuzenle={() => setDuzenlenen(s)}
                   onSil={() => void sil(s)}
                   onGrubuCoz={(g) => void grup.coz(g)}

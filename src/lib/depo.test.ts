@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, dosyaYaz, geriYukle, htmlPdfBaytlari, htmlPdfYaz, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
+import { dersEkle, dosyaYaz, geriYukle, htmlPdfBaytlari, htmlPdfYaz, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, sorulariTopluSil, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -119,5 +119,15 @@ describe("depo istemcisi", () => {
       ["html_pdf_baytlari", { html: "<p>deneme</p>" }],
       ["dosya_yaz", { hedef: "C:\\paket.zip", veri: [80, 75, 3, 4] }],
     ]);
+  });
+
+  it("sorulariTopluSil komutu seçili kimliklerle çağrılır ve sayıyı döner", async () => {
+    const cagrilar: [string, unknown][] = [];
+    mockIPC((komut, yuk) => {
+      cagrilar.push([komut, yuk]);
+      return 2;
+    });
+    await expect(sorulariTopluSil([2, 5])).resolves.toBe(2);
+    expect(cagrilar).toEqual([["soru_toplu_sil", { idler: [2, 5] }]]);
   });
 });

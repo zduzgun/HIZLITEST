@@ -27,6 +27,7 @@ pub fn run() {
             komutlar::soru_listele,
             komutlar::soru_kaydet,
             komutlar::soru_sil,
+            komutlar::soru_toplu_sil,
             komutlar::soru_toplu_kaydet,
             komutlar::grup_olustur,
             komutlar::grup_coz,

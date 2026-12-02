@@ -14,6 +14,10 @@ type Ozellikler = {
   grupKipi: boolean;
   grupSecili: boolean;
   onGrupSec: (secili: boolean) => void;
+  /** Toplu silme kipi açıksa "Silmek için seç" kutusu görünür. */
+  topluSilKipi?: boolean;
+  silSecili?: boolean;
+  onSilSec?: (secili: boolean) => void;
   onDuzenle: () => void;
   onSil: () => void;
   onGrubuCoz: (grupId: number) => void;
@@ -25,9 +29,25 @@ export default function SoruKarti(p: Ozellikler) {
   return (
     <article
       className={`rounded-xl border bg-white p-4 shadow-2xs transition ${
-        s.grupId !== null ? "border-teal-300 ring-1 ring-teal-100" : "border-slate-200/80 hover:border-slate-300"
+        p.topluSilKipi && p.silSecili
+          ? "border-rose-300 ring-1 ring-rose-100"
+          : s.grupId !== null
+            ? "border-teal-300 ring-1 ring-teal-100"
+            : "border-slate-200/80 hover:border-slate-300"
       }`}
     >
+      {p.topluSilKipi && (
+        <label className="mb-2.5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/50 px-3 py-1.5 text-sm font-medium text-rose-950">
+          <input
+            type="checkbox"
+            aria-label={`Silmek için seç: soru ${p.sira}`}
+            checked={Boolean(p.silSecili)}
+            onChange={(e) => p.onSilSec?.(e.target.checked)}
+            className="accent-rose-600"
+          />
+          Silmek için seç
+        </label>
+      )}
       {p.grupKipi && s.grupId === null && (
         <label className="mb-2.5 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50/50 px-3 py-1.5 text-sm font-medium text-teal-950">
           <input

@@ -124,6 +124,11 @@ pub fn soru_sil(depo: State<'_, DepoDurumu>, id: i64) -> Cevap<()> {
 }
 
 #[tauri::command]
+pub fn soru_toplu_sil(depo: State<'_, DepoDurumu>, idler: Vec<i64>) -> Cevap<usize> {
+    ile(&depo, |d| d.soru_toplu_sil(&idler))
+}
+
+#[tauri::command]
 pub fn sinav_kaydet(depo: State<'_, DepoDurumu>, girdi: SinavGirdi) -> Cevap<i64> {
     ile(&depo, |d| d.sinav_kaydet(&girdi))
 }

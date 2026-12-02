@@ -16,6 +16,7 @@ const depo = vi.hoisted(() => ({
   konuEkle: vi.fn(),
   soruListele: vi.fn(),
   soruSil: vi.fn(),
+  sorulariTopluSil: vi.fn(),
   soruKaydet: vi.fn(),
   grupOlustur: vi.fn(),
   grupCoz: vi.fn(),
@@ -170,5 +171,53 @@ describe("Havuz", () => {
     depo.dersListele.mockResolvedValue([]);
     render(<Havuz />);
     expect(await screen.findByText("Önce bir ders ekleyin.")).toBeInTheDocument();
+  });
+
+  it("toplu sil: seçilen soruları onay sonrası tek seferde siler, vazgeçilirse silmez", async () => {
+    const onay = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    depo.sorulariTopluSil.mockResolvedValue(2);
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+
+    await userEvent.click(screen.getByRole("button", { name: "Toplu sil" }));
+    expect(screen.getByRole("button", { name: "Seçili 0 soruyu sil" })).toBeDisabled();
+
+    await userEvent.click(screen.getByLabelText("Silmek için seç: soru 1"));
+    await userEvent.click(screen.getByLabelText("Silmek için seç: soru 3"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Seçili 2 soruyu sil" }));
+    expect(depo.sorulariTopluSil).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Seçili 2 soruyu sil" }));
+    expect(onay).toHaveBeenCalledTimes(2);
+    expect(depo.sorulariTopluSil).toHaveBeenCalledWith([1, 3]);
+    expect(await screen.findByText("2 soru havuzdan silindi.")).toBeInTheDocument();
+    expect(kartlar()).toHaveLength(1);
+    expect(screen.getByText("Biceps sorusu")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tümünü seç" })).toBeNull();
+  });
+
+  it("toplu sil: 'Tümünü seç' yalnızca süzülen soruları seçer ve seçim kaldırılabilir", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    depo.sorulariTopluSil.mockResolvedValue(1);
+    render(<Havuz />);
+    await screen.findByText("Femur sorusu");
+
+    await userEvent.selectOptions(screen.getByLabelText("Konu süzgeci"), "2");
+    expect(kartlar()).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Toplu sil" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tümünü seç" }));
+    expect(screen.getByRole("button", { name: "Seçimi kaldır" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seçili 1 soruyu sil" })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Seçimi kaldır" }));
+    expect(screen.getByRole("button", { name: "Tümünü seç" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seçili 0 soruyu sil" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tümünü seç" }));
+    await userEvent.click(screen.getByRole("button", { name: "Seçili 1 soruyu sil" }));
+    expect(depo.sorulariTopluSil).toHaveBeenCalledWith([2]);
+    expect(await screen.findByText("1 soru havuzdan silindi.")).toBeInTheDocument();
   });
 });

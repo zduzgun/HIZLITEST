@@ -163,3 +163,35 @@ fn toplu_kayit_gruplarla_tek_islem() {
     assert_eq!(bul(idler[0]).grup_ortak_html.as_deref(), Some("<p>Vaka</p>"));
     assert_eq!(bul(idler[2]).grup_id, None);
 }
+
+#[test]
+fn soru_toplu_sil_tek_islemde_siler_ve_sinavi_etkilemez() {
+    let d = depo();
+    let ders = d.ders_ekle("Anatomi").unwrap();
+    let idler = d
+        .soru_toplu_kaydet(&[
+            soru_girdi(ders.id, "<p>Soru 1</p>", 5),
+            soru_girdi(ders.id, "<p>Soru 2</p>", 5),
+            soru_girdi(ders.id, "<p>Soru 3</p>", 5),
+        ])
+        .unwrap();
+    let (id1, id2, id3) = (idler[0], idler[1], idler[2]);
+    d.grup_olustur(ders.id, "<p>Ortak metin</p>", &[id1, id2]).unwrap();
+    let sinav_id = d.sinav_kaydet(&sinav_girdi(&d, ders.id, &[id1])).unwrap();
+
+    assert_eq!(d.soru_toplu_sil(&[]).unwrap(), 0);
+    assert_eq!(d.soru_toplu_sil(&[id1, id2]).unwrap(), 2);
+
+    let kalan = d.soru_listele(ders.id, None).unwrap();
+    assert_eq!(kalan.iter().map(|s| s.id).collect::<Vec<_>>(), vec![id3]);
+
+    let sinav = d.sinav_getir(sinav_id).unwrap();
+    assert_eq!(sinav.girdi.sorular.len(), 1);
+    assert_eq!(sinav.girdi.sorular[0].kok_html, "<p>Soru 1</p>");
+    assert_eq!(sinav.girdi.sorular[0].kaynak_soru_id, None);
+
+    assert_eq!(d.soru_toplu_sil(&[id3]).unwrap(), 1);
+    assert!(d.soru_listele(ders.id, None).unwrap().is_empty());
+    let grup_sayisi: i64 = d.conn.query_row("SELECT COUNT(*) FROM soru_grubu", [], |r| r.get(0)).unwrap();
+    assert_eq!(grup_sayisi, 0);
+}
