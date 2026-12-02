@@ -124,8 +124,8 @@ export function kokMetniniHtmlYap(kok: string): string {
 
 // Sik satiri mi? Donus: harf (0-4) veya null.
 export function sikHarfi(ln: string): { idx: number; metin: string } | null {
-  // A) A. A- A: a) (A)  -- harf + ayrac + bosluk/metin
-  const m = ln.match(/^\(?\s*([A-Ea-e])\s*[\)\.\-:]\s*(.*)$/);
+  // A) A. A- A: A.) A-) a) (A)  -- harf + ayrac + bosluk/metin
+  const m = ln.match(/^\(?\s*([A-Ea-e])\s*(?:\.\)|-\)|[\)\.\-:])\s*(.*)$/);
   if (m) {
     const idx = HARFLER.indexOf(m[1].toUpperCase());
     if (idx >= 0) return { idx, metin: m[2].trim() };
@@ -158,13 +158,13 @@ export function soruNo(ln: string): { no: number; kok: string } | null {
   const parantezli = ln.match(/^\(\s*(\d{1,3})\s*\)\s*([\s\S]*)$/);
   if (parantezli) return { no: Number(parantezli[1]), kok: parantezli[2].trim() };
   // "Soru 12:" / "SORU 12 -" gibi
-  let m = ln.match(/^soru\s*(\d+)\s*[\)\.\-:]?\s*(.*)$/i);
+  let m = ln.match(/^soru\s*(\d+)\s*(?:\.\)|-\)|[\)\.\-:])?\s*(.*)$/i);
   if (m) return { no: parseInt(m[1]), kok: m[2].trim() };
-  // "12." "12)" "12-" "12:" + metin (ayni satirda)
-  m = ln.match(/^(\d{1,3})\s*[\)\.\-:]\s*(.+)$/);
+  // "12." "12)" "12-" "12:" "12.)" "12-)" + metin (ayni satirda)
+  m = ln.match(/^(\d{1,3})\s*(?:\.\)|-\)|[\)\.\-:])\s*(.+)$/);
   if (m) return { no: parseInt(m[1]), kok: m[2].trim() };
   // "12." / "12)" tek basina - soru metni sonraki satir(lar)da (kitapcik bicimi)
-  m = ln.match(/^(\d{1,3})\s*[\)\.\-:]\s*$/);
+  m = ln.match(/^(\d{1,3})\s*(?:\.\)|-\)|[\)\.\-:])\s*$/);
   if (m) return { no: parseInt(m[1]), kok: "" };
   return null;
 }

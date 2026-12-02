@@ -750,3 +750,19 @@ test("numarasız sorular şık kanıtıyla ayrı soru olarak tanınır; yalnız 
   assert.equal(sahipsiz.sorular.length, 1);
   blocked(sahipsiz.sorular[0]);
 });
+
+test("çift ayraçlı soru ve şık etiketleri ayraç kalıntısı bırakmadan ayrıştırılır", () => {
+  const html = "<p>1.) Birinci örnek nedir?</p>"
+    + "<p>A.) Seçenek bir</p><p>B-) Seçenek iki</p><p>c.) Seçenek üç</p><p>d-) Seçenek dört</p><p>E.) Seçenek beş</p>"
+    + "<p>2-) İkinci örnek nedir?</p>"
+    + "<p>A.) Altı</p><p>B-) Yedi</p><p>C.) Sekiz</p><p>D-) Dokuz</p><p>E.) On</p>";
+  const r = soruAyristirHtml(html);
+  assert.equal(r.sorular.length, 2);
+  assert.deepEqual(r.sorular.map((q) => [q.no, q.kok]), [
+    [1, "Birinci örnek nedir?"],
+    [2, "İkinci örnek nedir?"],
+  ]);
+  assert.deepEqual(r.sorular[0].secenekler, ["Seçenek bir", "Seçenek iki", "Seçenek üç", "Seçenek dört", "Seçenek beş"]);
+  assert.deepEqual(r.sorular[1].secenekler, ["Altı", "Yedi", "Sekiz", "Dokuz", "On"]);
+  assert.equal(r.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
+});

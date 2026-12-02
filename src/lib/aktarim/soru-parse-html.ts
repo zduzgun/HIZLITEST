@@ -38,7 +38,7 @@ interface Birikim {
 }
 function unique(values: string[]) { return [...new Set(values)]; }
 function numarayiAt(html: string): string {
-  return html.replace(/^(\s*(?:<(?:strong|b|u|em|i)>\s*)*)(?:soru\s*)?\(?\s*\d+\s*[.)\-:]?\s*/i, "$1")
+  return html.replace(/^(\s*(?:<(?:strong|b|u|em|i)>\s*)*)(?:soru\s*)?\(?\s*\d+\s*(?:\.\)|-\)|[.)\-:])?\s*/i, "$1")
     .replace(/^\s*(?:<(strong|b|u|em|i)>\s*<\/\1>\s*)+/gi, "");
 }
 function bagimsizSonParagrafMi(p: BelgeParcasi): boolean {
