@@ -133,6 +133,25 @@ describe("metniOku / htmliOku", () => {
     const metin = metniOku("Yazılan", "1. Kök sorusu nedir?\nA) a\nB) b\nC) c\nD) d\nE) e");
     expect(html.ok && html.sorular[0].secenekler).toEqual(metin.ok && metin.sorular[0].secenekler);
   });
+
+  it("düz metinde boşluk doldurma kökü, numarasız soru ve sondaki sıra anahtarını ayrıştırır", () => {
+    const metin = [
+      "1. Birinci sentetik soru nedir?",
+      "bir", "iki", "üç", "dört", "beş",
+      "Bir ölçümün temel birimine “________” denir.",
+      "birim a", "birim b", "birim c", "birim d", "birim e",
+      "Son sentetik soru hangisidir?",
+      "A) alfa", "B) beta", "C) gama", "D) delta", "E) epsilon",
+      "bca",
+    ].join("\n");
+    const r = metniOku("duz.txt", metin);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.sorular).toHaveLength(3);
+    expect(r.sorular.map((s) => s.no)).toEqual([1, 2, 3]);
+    expect(r.sorular.map((s) => s.dogruIndex)).toEqual([1, 2, 0]);
+    expect(r.sorular.every((s) => s.aktarimEngelleri.length === 0)).toBe(true);
+  });
 });
 
 describe("onizdenSoruGirdisi", () => {

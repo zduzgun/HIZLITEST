@@ -655,3 +655,98 @@ test("madde imli 5 elemanlı UL listesi soru kökünden sonra seçenek olur", ()
   assert.deepEqual(r.sorular[0].aktarimEngelleri, []);
   assert.equal(aktarilabilirSoru(onizSoruYap(r.sorular[0])), true);
 });
+
+const etiketsizSiklar = (ek = "") => Array.from({ length: 5 }, (_, i) => `<p>Seçenek metni ${ek}${i + 1}</p>`).join("");
+
+test("belge sonundaki bitişik ve ayraçlı sıra cevap anahtarı tüm sorulara eşlenir", () => {
+  const kucukHarf = letters.map((c, i) => `<p>${c.toLowerCase()}) Şık ${i + 1}</p>`).join("");
+  const html = "<p>2026-2027 Deneme Sınavı</p>"
+    + `<p>1. Birinci sentetik soru hangisidir?</p>${etiketsizSiklar("A")}`
+    + `<p>3. İkinci sentetik soru hangisidir?</p>${etiketsizSiklar("B")}`
+    + `<p>4. Üçüncü sentetik soru hangisidir?</p>${kucukHarf}`
+    + `<p>5. Dördüncü sentetik soru hangisidir?</p>${kucukHarf}`
+    + `<p>6. Öncüllü son soru hangisidir?</p><p>İlk öncül</p><p>İkinci öncül</p><p>Üçüncü öncül</p>${kucukHarf}`
+    + "<p>aabca</p>";
+  const r = soruAyristirHtml(html);
+  assert.equal(r.sorular.length, 5);
+  assert.equal(r.anahtarVar, true);
+  assert.deepEqual(r.sorular.map((q) => q.dogruIndex), [0, 0, 1, 2, 0]);
+  assert.equal(r.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
+
+  const dortlu = [1, 2, 3].map((no) => `<p>${no}. Dört şıklı örnek ${no} nedir?</p>${choices(4)}`).join("");
+  const r4 = soruAyristirHtml(`${dortlu}<p>A C D</p>`);
+  assert.equal(r4.sorular.length, 3);
+  assert.equal(r4.anahtarVar, true);
+  assert.deepEqual(r4.sorular.map((q) => q.dogruIndex), [0, 2, 3]);
+  assert.equal(r4.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
+
+  const tireli = [1, 2, 3, 4].map((no) => question(no)).join("") + "<p>a-c-b-d</p>";
+  const rt = soruAyristirHtml(tireli);
+  assert.equal(rt.anahtarVar, true);
+  assert.deepEqual(rt.sorular.map((q) => q.dogruIndex), [0, 2, 1, 3]);
+  assert.equal(rt.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
+});
+
+test("uyumsuz sıra cevap anahtarı veya 4 şıklı soruda E harfi anahtar sayılmaz; açık anahtar ezilmez", () => {
+  const uyumsuz = soruAyristirHtml(`${question(1)}${question(2)}<p>abc</p>`);
+  assert.equal(uyumsuz.anahtarVar, false);
+  blocked(uyumsuz.sorular[1]);
+
+  const dortluE = [1, 2].map((no) => `<p>${no}. Dört şıklı örnek ${no} nedir?</p>${choices(4)}`).join("") + "<p>AE</p>";
+  const r4e = soruAyristirHtml(dortluE);
+  assert.equal(r4e.anahtarVar, false);
+  blocked(r4e.sorular[1]);
+
+  const acik = soruAyristirHtml(`${question(1)}${question(2)}<p>ab</p><p>Cevap Anahtarı</p><p>1 D</p><p>2 E</p>`);
+  assert.deepEqual(acik.sorular.map((q) => q.dogruIndex), [3, 4]);
+});
+
+test("boşluk doldurma ve soru işaretsiz köklerden sonra 5 etiketsiz paragraf seçenek olur", () => {
+  const html = "<p>1. Birinci soru nedir?</p>" + etiketsizSiklar("1-")
+    + "<p>2. Bir ölçümün temel birimine “________” denir.</p>" + etiketsizSiklar("2-")
+    + "<p>3. Birinci değer ……… iken ikinci değer ……… olur. En uygun eşleşme hangisidir?</p>" + etiketsizSiklar("3-");
+  const r = soruAyristirHtml(html);
+  assert.equal(r.sorular.length, 3);
+  assert.deepEqual(r.sorular.map((q) => q.no), [1, 2, 3]);
+  for (const q of r.sorular) {
+    assert.equal(q.secenekler.length, 5);
+    assert.deepEqual(q.aktarimEngelleri, []);
+    assert.equal(aktarilabilirSoru(onizSoruYap(q)), true);
+  }
+
+  const listeHtml = "<ol><li>Bir ölçümün temel birimine “________” denir.<ul>"
+    + letters.map((c) => `<li>Liste seçeneği ${c}</li>`).join("")
+    + "</ul></li></ol>";
+  const rl = soruAyristirHtml(listeHtml);
+  assert.equal(rl.sorular.length, 1);
+  assert.equal(rl.sorular[0].secenekler.length, 5);
+  assert.deepEqual(rl.sorular[0].aktarimEngelleri, []);
+  assert.equal(aktarilabilirSoru(onizSoruYap(rl.sorular[0])), true);
+});
+
+test("numarasız sorular şık kanıtıyla ayrı soru olarak tanınır; yalnız kalan soru cümlesi engelli kalır", () => {
+  const karma = "<p>1. İlk numaralı soru nedir?</p>" + etiketsizSiklar("K1-")
+    + "<p>2. İkinci numaralı soru nedir?</p>" + etiketsizSiklar("K2-")
+    + "<p>Bir ölçümün temel birimine “________” denir.</p>" + etiketsizSiklar("K3-")
+    + "<p>Dördüncü numarasız soru aşağıdakilerden hangisidir?</p>" + etiketsizSiklar("K4-");
+  const rk = soruAyristirHtml(karma);
+  assert.deepEqual(rk.sorular.map((q) => q.no), [1, 2, 3, 4]);
+  assert.equal(rk.sorular.every((q) => q.secenekler.length === 5 && aktarilabilirSoru(onizSoruYap(q))), true);
+
+  const tamNumarasiz = "<p>İlk numarasız soru hangisidir?</p>" + etiketsizSiklar("N1-")
+    + "<p>İkinci numarasız soru hangisidir?</p>" + etiketsizSiklar("N2-");
+  const rn = soruAyristirHtml(tamNumarasiz);
+  assert.deepEqual(rn.sorular.map((q) => q.no), [1, 2]);
+  assert.equal(rn.sorular.every((q) => q.secenekler.length === 5 && aktarilabilirSoru(onizSoruYap(q))), true);
+
+  const onculVeEtiketli = "<p>Verilen öncüllerden hangileri doğrudur?</p><p>I. Birinci öncül</p><p>II. İkinci öncül</p>" + choices();
+  const ro = soruAyristirHtml(onculVeEtiketli);
+  assert.equal(ro.sorular.length, 1);
+  assert.equal(ro.sorular[0].no, 1);
+  assert.match(ro.sorular[0].kok, /I\. Birinci öncül\nII\. İkinci öncül/);
+  assert.equal(aktarilabilirSoru(onizSoruYap(ro.sorular[0])), true);
+
+  const sahipsiz = soruAyristirHtml(`${question()}<p>Bu değer hangi etkene bağlıdır?</p>`);
+  assert.equal(sahipsiz.sorular.length, 1);
+  blocked(sahipsiz.sorular[0]);
+});

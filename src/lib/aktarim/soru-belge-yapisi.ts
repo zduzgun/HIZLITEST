@@ -153,6 +153,16 @@ export function tabloSecenekleri(part: BelgeParcasi): string[] | null {
   }
   return options;
 }
+function listeTipi(el: Element): string {
+  const attr = el.getAttribute("type");
+  if (attr) return attr;
+  const style = el.getAttribute("style") ?? "";
+  if (/lower-alpha|lower-latin/i.test(style)) return "a";
+  if (/upper-alpha|upper-latin/i.test(style)) return "A";
+  if (/upper-roman/i.test(style)) return "I";
+  if (/lower-roman/i.test(style)) return "i";
+  return "1";
+}
 function roman(n: number): string {
   return n <= 10 ? ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] : String(n);
 }
@@ -208,7 +218,7 @@ export function belgeyiNormallestir(body: Element): BelgeParcasi[] {
       if (items.length === 1 && items[0].querySelector(":scope > ol, :scope > ul")) {
         for (const c of Array.from(items[0].childNodes)) walk(c, owner); return;
       }
-      const type = el.getAttribute("type") ?? (/lower-alpha|lower-latin/i.test(el.getAttribute("style") ?? "") ? "a" : "1");
+      const type = listeTipi(el);
       const start = Number(el.getAttribute("start") ?? "1");
       items.forEach((li, i) => {
         const nested = Array.from(li.querySelectorAll(":scope > ol, :scope > ul"));

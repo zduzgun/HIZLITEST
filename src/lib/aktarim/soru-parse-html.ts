@@ -1,8 +1,8 @@
 // Local structural parsing for DOCX and observable clipboard HTML.
-import { HARFLER, anahtariCoz, anahtarBasligiMi, altMaddeMi, inlineSiklar, kapanisDilegiMi, metinKuyrukTemizle, ortakBaslikKalani, ortakSoruAraligi, soruNo, topluAnahtarHarfi } from "./soru-parse";
+import { HARFLER, anahtariCoz, anahtarBasligiMi, altMaddeMi, etiketsizSoruKokuMu, inlineSiklar, kapanisDilegiMi, metinKuyrukTemizle, ortakBaslikKalani, ortakSoruAraligi, siraAnahtarHarfleri, soruNo, topluAnahtarHarfi } from "./soru-parse";
 import { kacisla } from "../guvenli-html";
 import { belgeyiNormallestir, tabloSecenekleri, type BelgeParcasi } from "./soru-belge-yapisi";
-import { sayfaBasligiMi, secenekIsareti, soruAdayi } from "./soru-aday-tanima";
+import { etiketsizSecenekParcasiMi, sayfaBasligiMi, secenekIsareti, soruAdayi } from "./soru-aday-tanima";
 import { ayriBolum, bildirilenSoruSayisi, kapakSonu, sonEkMi, type AyriBelgeBolumu } from "./soru-belge-sinirlari";
 
 export interface HtmlSoru {
@@ -46,14 +46,10 @@ function bagimsizSonParagrafMi(p: BelgeParcasi): boolean {
     && !p.gorseller.length && !p.tabloSayisi && !p.engeller.length
     && !soruNo(p.metin) && !secenekIsareti(p.metin);
 }
-function etiketsizSecenekParcasiMi(p: BelgeParcasi, sahip: Element | null): boolean {
-  return p.tip === "metin" && !p.tabloSayisi && !p.gorseller.length && !p.engeller.length && !p.liste
-    && ((!sahip && !p.sahip) || p.sahip === sahip)
-    && p.metin.trim().length > 0 && !p.metin.includes("?")
-    && !soruNo(p.metin) && !ortakSoruAraligi(p.metin)
-    && !secenekIsareti(p.metin) && !inlineSiklar(p.metin) && !altMaddeMi(p.metin)
-    && !sayfaBasligiMi(p) && !anahtarBasligiMi(p.metin)
-    && !topluAnahtarHarfi(p.metin) && !kapanisDilegiMi(p.metin);
+function siraAnahtarParcaMi(p: BelgeParcasi): string[] | null {
+  if (p.kaynak.tagName !== "P" || p.sahip || p.metin.length > 120 || p.gorseller.length || p.tabloSayisi || p.engeller.length) return null;
+  if (soruNo(p.metin)) return null;
+  return siraAnahtarHarfleri(p.metin);
 }
 function parcalarHtml(parts: BelgeParcasi[]): string {
   return parts.map((p) => p.tip === "tablo" ? p.html : `<p>${p.html}</p>`).join("\n");
@@ -118,6 +114,7 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
   const ortaklar: Ortak[] = [];
   let ortakGirdi: Ortak | null = null;
   const belirsizKuyruklar: number[] = [];
+  let siraAnahtar: string[] | null = null;
   const finish = () => { if (cur) sorular.push(bitir(cur, key, topluHarf)); };
   const option = (p: BelgeParcasi, idx: number, text: string) => {
     if (!cur) return;
@@ -128,6 +125,88 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
   };
   const kuyrukKapanisMi = (from: number) =>
     from < body.length && body.slice(from).every((r) => bagimsizSonParagrafMi(r) && (kapanisDilegiMi(r.metin) || topluAnahtarHarfi(r.metin) !== null));
+  const kuyrukSiraAnahtari = (from: number, beklenenSayi?: number): string[] | null => {
+    if (key.size > 0 || from >= body.length) return null;
+    const harfler = siraAnahtarParcaMi(body[from]);
+    if (!harfler) return null;
+    if (beklenenSayi !== undefined && harfler.length !== beklenenSayi) return null;
+    return from + 1 === body.length || kuyrukKapanisMi(from + 1) ? harfler : null;
+  };
+  const numarasizCache = new Map<string, boolean>();
+  const numarasizSoruAdayi = (from: number, toplamSoruSayisi: number): boolean => {
+    const cacheKey = `${from}:${toplamSoruSayisi}`;
+    if (numarasizCache.has(cacheKey)) return numarasizCache.get(cacheKey)!;
+    const sonuc = ((): boolean => {
+      if (from >= body.length) return false;
+      const p = body[from];
+      if (p.tip === "tablo" || p.tabloSayisi > 0) return false;
+      if (p.liste?.belirsizNumara && !p.liste.altListe) return false;
+      if (soruNo(p.metin) || ortakSoruAraligi(p.metin) || secenekIsareti(p.metin)
+        || anahtarBasligiMi(p.metin) || sayfaBasligiMi(p) || kapanisDilegiMi(p.metin)
+        || topluAnahtarHarfi(p.metin) || siraAnahtarHarfleri(p.metin)) return false;
+
+      const satirIci = inlineSiklar(p.metin, 0);
+      if (satirIci) {
+        return satirIci.opts.length >= 4 && etiketsizSoruKokuMu(satirIci.stem);
+      }
+      if (!etiketsizSoruKokuMu(p.metin)) return false;
+
+      const sonraki = body[from + 1];
+      if (sonraki?.liste?.belirsizNumara && sonraki.liste.sayi === 5 && sonraki.liste.kaynak !== p.liste?.kaynak) {
+        return true;
+      }
+
+      let devamSayisi = 0;
+      for (let j = from + 1; j < body.length && devamSayisi <= 6; j++) {
+        const next = body[j];
+        if (sayfaBasligiMi(next)) continue;
+        if (tabloSecenekleri(next)) return true;
+        const inl = inlineSiklar(next.metin, 0);
+        if (inl && !inl.stem && inl.opts.length >= 4) return true;
+        if (soruNo(next.metin) || ortakSoruAraligi(next.metin) || anahtarBasligiMi(next.metin)) break;
+        const m = secenekIsareti(next.metin);
+        if (m) {
+          if (m.idx !== 0) break;
+          let beklenen = 1;
+          for (let k = j + 1; k < body.length && beklenen < 4; k++) {
+            const optPart = body[k];
+            if (sayfaBasligiMi(optPart)) continue;
+            const nextInl = inlineSiklar(optPart.metin, beklenen);
+            if (nextInl && !nextInl.stem) {
+              for (const o of nextInl.opts) if (o.idx === beklenen) beklenen++;
+              continue;
+            }
+            const nm = secenekIsareti(optPart.metin);
+            if (nm) {
+              if (nm.idx === beklenen) beklenen++;
+              else break;
+            } else if (soruNo(optPart.metin) || anahtarBasligiMi(optPart.metin) || ortakSoruAraligi(optPart.metin)) {
+              break;
+            }
+          }
+          return beklenen >= 4;
+        }
+        devamSayisi++;
+      }
+
+      if (from + 6 <= body.length && body.slice(from + 1, from + 6).every((part) => etiketsizSecenekParcasiMi(part, p.sahip))) {
+        let end = from + 6;
+        while (end < body.length && sayfaBasligiMi(body[end]) && !body[end].gorseller.length && !body[end].tabloSayisi && !body[end].engeller.length) end++;
+        if (end === body.length
+          || kuyrukKapanisMi(end)
+          || kuyrukSiraAnahtari(end, toplamSoruSayisi) !== null
+          || ortakSoruAraligi(body[end].metin) !== null
+          || soruAdayi(body, end, true, 5, true) !== null
+          || numarasizSoruAdayi(end, toplamSoruSayisi + 1)
+          || sonEkMi(body.slice(end), false)) {
+          return true;
+        }
+      }
+      return false;
+    })();
+    numarasizCache.set(cacheKey, sonuc);
+    return sonuc;
+  };
 
   for (let i = 0; i < body.length; i++) {
     const p = body[i];
@@ -157,10 +236,29 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
     }
     if (sayfaBasligiMi(p) && !candidate && !secenekIsareti(p.metin) && !inlineSiklar(p.metin)
       && !p.gorseller.length && !p.tabloSayisi && !p.engeller.length) { skipped++; continue; }
-    if (cur?.opt.length === 5 && kuyrukKapanisMi(i)) {
+    if ((cur?.opt.length === 4 || cur?.opt.length === 5) && kuyrukKapanisMi(i)) {
       const th = topluAnahtarHarfi(p.metin);
       if (th) topluHarf = th;
       skipped++; continue;
+    }
+    if (cur && (cur.opt.length === 4 || cur.opt.length === 5) && !siraAnahtar) {
+      const adayHarfler = kuyrukSiraAnahtari(i);
+      if (adayHarfler) {
+        const tumOptSayilari = [...sorular.map((q) => q.secenekler.length), cur.opt.length];
+        const gecerli = adayHarfler.length >= 2 && adayHarfler.length === tumOptSayilari.length
+          && adayHarfler.every((h, idx) => {
+            const hi = HARFLER.indexOf(h);
+            return hi >= 0 && hi < tumOptSayilari[idx];
+          });
+        if (gecerli) {
+          siraAnahtar = adayHarfler;
+          skipped++;
+          continue;
+        }
+        cur.engeller.push(`Seçeneklerden sonraki metnin soru veya sayfa içeriği olduğu belirsiz: ${p.metin}`);
+        belirsizKuyruklar.push(cur.no);
+        continue;
+      }
     }
     if (p.liste?.belirsizNumara && p.liste.sayi === 5 && cur && (cur.opt.length === 0 || choiceList === p.liste.kaynak)) {
       choiceList = p.liste.kaynak;
@@ -203,6 +301,36 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
       if (run) for (const o of run.opts) option(p, o.idx, o.metin);
       continue;
     }
+    const mevcutSayi = sorular.length + (cur ? 1 : 0);
+    if ((!cur || cur.opt.length === 4 || cur.opt.length === 5) && numarasizSoruAdayi(i, mevcutSayi + 1)) {
+      finish();
+      const siradakiNo = (sorular.at(-1)?.no ?? 0) + 1;
+      cur = { no: siradakiNo, sahip: p.sahip, kok: [], opt: [], engeller: [], notlar: ["Soru numarası yoktu; sıradaki numara verildi."] };
+      for (const context of ortaklar.filter((x) => siradakiNo >= x.ilk && siradakiNo <= x.son)) {
+        cur.kok.push(...context.parts); cur.engeller.push(...context.parts.flatMap((x) => x.engeller));
+        cur.notlar.push(`${context.ilk}–${context.son} sorularının ortak açıklaması korundu.`);
+        cur.ortak ??= context;
+        context.parts.forEach((x) => owned.add(x));
+      }
+      choiceList = null;
+      if (pending.length) {
+        cur.kok.push(...pending);
+        if (!p.sahip || pending.some((x) => x.sahip !== p.sahip)) cur.engeller.push("Soru öncesindeki tablo/görselin hangi köke ait olduğu belirsiz.");
+        cur.engeller.push(...pending.flatMap((x) => x.engeller));
+        pending.forEach((x) => owned.add(x)); pending = [];
+      }
+      const stem = { ...p };
+      const run = inlineSiklar(p.metin, 0);
+      if (run) {
+        stem.metin = run.stem; stem.html = kacisla(run.stem);
+        if (p.gorseller.length || p.tabloSayisi) cur.engeller.push("Satır içi zengin seçenek/kök sınırı belirsiz.");
+        stem.gorseller = []; stem.tabloSayisi = 0;
+      }
+      cur.kok.push(stem); cur.engeller.push(...p.engeller); cur.notlar.push(...p.notlar);
+      owned.add(p);
+      if (run) for (const o of run.opts) option(p, o.idx, o.metin);
+      continue;
+    }
     if (!cur) {
       const th = bagimsizSonParagrafMi(p) ? topluAnahtarHarfi(p.metin) : null;
       if (th) topluHarf = th;
@@ -232,15 +360,17 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
     } else if (mark) option(p, mark.idx, mark.metin);
     else if (cur.opt.length === 0) {
       const sonKok = cur.kok[cur.kok.length - 1]?.metin ?? "";
-      if (!cur.engeller.length && /\?\s*$/.test(sonKok) && i + 5 <= body.length
+      if (!cur.engeller.length && etiketsizSoruKokuMu(sonKok) && i + 5 <= body.length
         && body.slice(i, i + 5).every((part) => etiketsizSecenekParcasiMi(part, cur!.sahip))) {
         let end = i + 5;
         while (end < body.length && sayfaBasligiMi(body[end]) && !body[end].gorseller.length && !body[end].tabloSayisi && !body[end].engeller.length) end++;
         const counted = declaredCount === cur.no && sorular.length === cur.no - 1
           && sorular.every((q, index) => q.no === index + 1 && q.secenekler.length === 5);
         const sinirTemiz = end === body.length || kuyrukKapanisMi(end)
+          || kuyrukSiraAnahtari(end, sorular.length + 1) !== null
           || ortakSoruAraligi(body[end].metin) !== null
           || soruAdayi(body, end, true, 5, true) !== null
+          || numarasizSoruAdayi(end, sorular.length + 2)
           || sonEkMi(body.slice(end), counted);
         if (sinirTemiz) {
           for (let k = 0; k < 5; k++) option(body[i + k], k, body[i + k].metin);
@@ -262,6 +392,20 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
     }
   }
   finish();
+  let siraAnahtarUygulandi = false;
+  if (siraAnahtar && siraAnahtar.length === sorular.length) {
+    for (let idx = 0; idx < sorular.length; idx++) {
+      const q = sorular[idx];
+      const harf = siraAnahtar[idx];
+      const hi = HARFLER.indexOf(harf);
+      if (hi >= 0 && hi < q.secenekler.length) {
+        if (!key.has(q.no)) key.set(q.no, harf);
+        q.dogruIndex = hi;
+        if (q.uyari === "Doğru şık anahtarda yok") q.uyari = undefined;
+      }
+    }
+    siraAnahtarUygulandi = true;
+  }
   if (topluHarf) {
     for (const q of sorular) {
       if (!key.has(q.no)) key.set(q.no, topluHarf);
@@ -293,7 +437,8 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
   }
   const genelUyarilar: string[] = [];
   if (!sorular.length) genelUyarilar.push("Belgede numaralı soru bulunamadı.");
-  if (!key.size && sorular.length) genelUyarilar.push("Cevap anahtarı algılanamadı; doğru şıkları elle işaretleyin.");
+  const anahtarVar = key.size > 0 || siraAnahtarUygulandi;
+  if (!anahtarVar && sorular.length) genelUyarilar.push("Cevap anahtarı algılanamadı; doğru şıkları elle işaretleyin.");
   if (pending.length) {
     const orphanWarning = "Aktarım engeli: soru ile ilişkilendirilemeyen tablo/görsel veya desteklenmeyen içerik var.";
     genelUyarilar.push(orphanWarning);
@@ -305,7 +450,7 @@ export function soruAyristirHtml(html: string, options: { wordNumaralariDogrulan
     for (const q of sorular) q.aktarimEngelleri?.push(warning);
   }
   if (options.wordNumaralariDogrulandi) sorular.sort((a, b) => a.no - b.no);
-  return { sorular, anahtarVar: key.size > 0, genelUyarilar, ayriBolumler, ozet: { atlananBlokSayisi: skipped,
+  return { sorular, anahtarVar, genelUyarilar, ayriBolumler, ozet: { atlananBlokSayisi: skipped,
     gorselSayisi: [...owned].reduce((n, p) => n + p.gorseller.length, 0), veriTablosuSayisi: [...owned].reduce((n, p) => n + p.tabloSayisi, 0),
     duzen: body.some((p) => p.sahip) ? "Soru yerleşim tabloları ve metin blokları" : "Paragraf ve liste blokları" } };
 }

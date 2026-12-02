@@ -66,6 +66,34 @@ export function kapanisDilegiMi(ln: string): boolean {
   );
 }
 
+// Boşluk doldurma soru kökü işareti ("________", "………", "...").
+export function boslukDoldurmaMi(ln: string): boolean {
+  return /(?:_{3,}|…{2,}|(?:^|[\s“"'(])(?:\.{3,}|…)(?:[\s”"'),.:;]|$))/.test(ln);
+}
+
+// Soru işareti, boşluk doldurma ya da emir/tamamlama ifadesiyle biten soru kökü mü?
+export function etiketsizSoruKokuMu(ln: string): boolean {
+  const t = ln.trim();
+  if (!t) return false;
+  if (/\?\s*$/.test(t)) return true;
+  const kelimeSayisi = t.split(/\s+/).filter(Boolean).length;
+  if (boslukDoldurmaMi(t) && (kelimeSayisi >= 3 || t.length >= 15)) return true;
+  return (
+    kelimeSayisi >= 3 &&
+    /(?:aşağıdakilerden\s+hangisi(?:dir)?|hangisi\s+(?:doğrudur|yanlıştır|değildir|uygundur|görülür|bulunur|olur|geçerlidir|söylenebilir|söylenemez)|seçiniz|işaretleyiniz|belirleyiniz|tamamlayınız|bulunuz|eşleştiriniz)\s*[.:]?\s*$/i.test(
+      t
+    )
+  );
+}
+
+// Belge sonundaki bitişik ("aabca") veya ayraçlı ("A C D", "a-c-b-d") sıra cevap anahtarı harfleri.
+export function siraAnahtarHarfleri(ln: string): string[] | null {
+  const t = ln.trim();
+  if (/^[A-Ea-e]{2,}$/.test(t)) return [...t.toUpperCase()];
+  if (/^[A-Ea-e](?:[\s,\-–;]+[A-Ea-e])+$/.test(t)) return t.toUpperCase().split(/[\s,\-–;]+/);
+  return null;
+}
+
 // Sik/kok metninin SONUNA yapismis "CEVAP ANAHTARI" gibi sayfa-basligi
 // artiklarini ayiklar (kitapcik iki-sutun/header tasmasi). Gercek bir sik
 // "cevap anahtari" ile bitmez.
@@ -238,83 +266,197 @@ export function soruAyristir(metin: string): AyristirmaSonucu {
     return false;
   };
 
-  const satirlar = govde.split("\n").map((s) => s.trim()).filter(Boolean);
-  while (satirlar.length > 0) {
-    const kuyruk = satirlar[satirlar.length - 1];
+  const tumSatirlar = govde.split("\n").map((s) => s.trim()).filter(Boolean);
+  let adaySiraSatiri: string | null = null;
+  let adaySiraHarfler: string[] | null = null;
+  while (tumSatirlar.length > 0) {
+    const kuyruk = tumSatirlar[tumSatirlar.length - 1];
     const th = topluAnahtarHarfi(kuyruk);
     if (th) {
       topluHarf = th;
-      satirlar.pop();
+      tumSatirlar.pop();
       continue;
     }
     if (kapanisDilegiMi(kuyruk)) {
-      satirlar.pop();
+      tumSatirlar.pop();
       continue;
+    }
+    if (anahtar.size === 0 && !topluHarf && !adaySiraSatiri) {
+      const sh = siraAnahtarHarfleri(kuyruk);
+      if (sh) {
+        adaySiraSatiri = kuyruk;
+        adaySiraHarfler = sh;
+        tumSatirlar.pop();
+        continue;
+      }
     }
     break;
   }
 
-  for (const ln of satirlar) {
-    if (anahtarBasligiMi(ln)) break;
-    const th = topluAnahtarHarfi(ln);
-    if (th) {
-      topluHarf = th;
-      continue;
+  const numarasizDuzMetinSoruMu = (satirlar: string[], index: number): boolean => {
+    const ln = satirlar[index];
+    if (!ln || soruNo(ln) || sikHarfi(ln) || altMaddeMi(ln) || ortakSoruAraligi(ln)
+      || anahtarBasligiMi(ln) || topluAnahtarHarfi(ln) || kapanisDilegiMi(ln) || siraAnahtarHarfleri(ln)) {
+      return false;
+    }
+    const satirIci = inlineSiklar(ln, 0);
+    if (satirIci) return satirIci.opts.length >= 4 && etiketsizSoruKokuMu(satirIci.stem);
+    if (!etiketsizSoruKokuMu(ln)) return false;
+
+    for (let j = index + 1; j < satirlar.length && j <= index + 6; j++) {
+      const s = satirlar[j];
+      const inl = inlineSiklar(s, 0);
+      if (inl && !inl.stem && inl.opts.length >= 4) return true;
+      if (soruNo(s) || ortakSoruAraligi(s) || anahtarBasligiMi(s)) break;
+      const sik = sikHarfi(s);
+      if (sik) {
+        if (sik.idx !== 0) break;
+        let beklenen = 1;
+        for (let k = j + 1; k < satirlar.length && beklenen < 4; k++) {
+          const ns = satirlar[k];
+          const ninl = inlineSiklar(ns, beklenen);
+          if (ninl && !ninl.stem) {
+            for (const o of ninl.opts) if (o.idx === beklenen) beklenen++;
+            continue;
+          }
+          const nsik = sikHarfi(ns);
+          if (nsik) {
+            if (nsik.idx === beklenen) beklenen++;
+            else break;
+          } else if (soruNo(ns) || anahtarBasligiMi(ns) || ortakSoruAraligi(ns)) {
+            break;
+          }
+        }
+        return beklenen >= 4;
+      }
     }
 
-    const q = soruNo(ln);
-    const sik = sikHarfi(ln);
-    // Yeni soru: numara mevcut sorudan BUYUK olmali (monotonik); yoksa
-    // "1 litre cozelti" gibi kok ici sayilar soru basligi sanilir.
-    // Ek olarak: mevcut soru zaten 5 sik topladiysa yeni numara kesin yeni soru.
-    const yeniSoru = !!q && (!cur || q!.no > cur.no);
+    if (index + 6 <= satirlar.length) {
+      const adaylar = satirlar.slice(index + 1, index + 6);
+      const hepsiSik = adaylar.every(
+        (s) => !soruNo(s) && !sikHarfi(s) && !inlineSiklar(s) && !altMaddeMi(s)
+          && !etiketsizSoruKokuMu(s) && !anahtarBasligiMi(s) && !topluAnahtarHarfi(s) && !kapanisDilegiMi(s)
+      );
+      if (hepsiSik) {
+        const end = index + 6;
+        return end === satirlar.length
+          || soruNo(satirlar[end]) !== null
+          || ortakSoruAraligi(satirlar[end]) !== null
+          || anahtarBasligiMi(satirlar[end])
+          || topluAnahtarHarfi(satirlar[end]) !== null
+          || kapanisDilegiMi(satirlar[end])
+          || numarasizDuzMetinSoruMu(satirlar, end);
+      }
+    }
+    return false;
+  };
 
-    // 1) Aktif sorunun bekledigi sik(lar) - tek veya satir ici cok.
-    if (cur && cur.opt.length < 5) {
-      const inl = inlineSiklar(ln, cur.opt.length);
-      if (inl && inl.opts.length >= 2 && !inl.stem) {
-        for (const o of inl.opts) if (!optEkle(o)) break;
+  const sorulariCoz = (satirlar: string[]): AyristirilmisSoru[] => {
+    const sonuc: AyristirilmisSoru[] = [];
+    cur = null;
+    for (let i = 0; i < satirlar.length; i++) {
+      const ln = satirlar[i];
+      if (anahtarBasligiMi(ln)) break;
+      const th = topluAnahtarHarfi(ln);
+      if (th) {
+        topluHarf = th;
         continue;
       }
-      if (sik && sik.idx === cur.opt.length) {
-        if (cur.adaySiklar.length) adaylariKokeEkle(cur);
-        cur.opt.push(sik.metin);
+
+      const q = soruNo(ln);
+      const sik = sikHarfi(ln);
+      // Yeni soru: numara mevcut sorudan BUYUK olmali (monotonik); yoksa
+      // "1 litre cozelti" gibi kok ici sayilar soru basligi sanilir.
+      // Ek olarak: mevcut soru zaten 5 sik topladiysa yeni numara kesin yeni soru.
+      const yeniSoru = !!q && (!cur || q!.no > cur.no);
+
+      // 1) Aktif sorunun bekledigi sik(lar) - tek veya satir ici cok.
+      if (cur && cur.opt.length < 5) {
+        const inl = inlineSiklar(ln, cur.opt.length);
+        if (inl && inl.opts.length >= 2 && !inl.stem) {
+          for (const o of inl.opts) if (!optEkle(o)) break;
+          continue;
+        }
+        if (sik && sik.idx === cur.opt.length) {
+          if (cur.adaySiklar.length) adaylariKokeEkle(cur);
+          cur.opt.push(sik.metin);
+          continue;
+        }
+      }
+
+      // 2) Yeni soru basligi.
+      if (yeniSoru && q && (!cur || cur.opt.length >= 2 || cur.opt.length === 5 || !sik)) {
+        if (cur) sonuc.push(bitir(cur, anahtar, topluHarf));
+        cur = { no: q.no, kok: q.kok, opt: [], adaySiklar: [] };
+        // Soru ayni satirda siklari da iceriyor olabilir: "1. metin A) x B) y ..."
+        const inl = inlineSiklar(q.kok, 0);
+        if (inl && inl.opts.length >= 2) {
+          cur.kok = inl.stem;
+          for (const o of inl.opts) if (!optEkle(o)) break;
+        }
         continue;
       }
-    }
 
-    // 2) Yeni soru basligi.
-    if (yeniSoru && q && (!cur || cur.opt.length >= 2 || cur.opt.length === 5 || !sik)) {
-      if (cur) sorular.push(bitir(cur, anahtar, topluHarf));
-      cur = { no: q.no, kok: q.kok, opt: [], adaySiklar: [] };
-      // Soru ayni satirda siklari da iceriyor olabilir: "1. metin A) x B) y ..."
-      const inl = inlineSiklar(q.kok, 0);
-      if (inl && inl.opts.length >= 2) {
-        cur.kok = inl.stem;
-        for (const o of inl.opts) if (!optEkle(o)) break;
+      // 2b) Numarasiz soru basligi (net sik kaniti ile).
+      if (!q && !sik && (!cur || cur.opt.length >= 4 || (cur.opt.length === 0 && cur.adaySiklar.length === 5))
+        && numarasizDuzMetinSoruMu(satirlar, i)) {
+        if (cur) sonuc.push(bitir(cur, anahtar, topluHarf));
+        const siradakiNo = (sonuc.at(-1)?.no ?? 0) + 1;
+        cur = { no: siradakiNo, kok: ln, opt: [], adaySiklar: [] };
+        const inl = inlineSiklar(ln, 0);
+        if (inl && inl.opts.length >= 4) {
+          cur.kok = inl.stem;
+          for (const o of inl.opts) if (!optEkle(o)) break;
+        }
+        continue;
       }
-      continue;
-    }
 
-    // 3) Devam satirlari.
-    if (cur && cur.opt.length === 0) {
-      if (/\?\s*$/.test(cur.kok) && !altMaddeMi(ln) && !ln.includes("?")) {
-        cur.adaySiklar.push(ln);
-      } else {
-        if (cur.adaySiklar.length) adaylariKokeEkle(cur);
-        // Roma rakamli alt madde (I. II. III. ...) ayri satir kalsin; digerleri birlessin.
-        cur.kok += (altMaddeMi(ln) || altMaddeMi(cur.kok.split("\n").pop() ?? "") ? "\n" : " ") + ln;
+      // 3) Devam satirlari.
+      if (cur && cur.opt.length === 0) {
+        if (etiketsizSoruKokuMu(cur.kok) && !altMaddeMi(ln) && !ln.includes("?") && !boslukDoldurmaMi(ln) && !etiketsizSoruKokuMu(ln)) {
+          cur.adaySiklar.push(ln);
+        } else {
+          if (cur.adaySiklar.length) adaylariKokeEkle(cur);
+          // Roma rakamli alt madde (I. II. III. ...) ayri satir kalsin; digerleri birlessin.
+          cur.kok += (altMaddeMi(ln) || altMaddeMi(cur.kok.split("\n").pop() ?? "") ? "\n" : " ") + ln;
+        }
+      } else if (cur && cur.opt.length > 0) {
+        cur.opt[cur.opt.length - 1] += " " + ln; // sik metni devami
       }
-    } else if (cur && cur.opt.length > 0) {
-      cur.opt[cur.opt.length - 1] += " " + ln; // sik metni devami
     }
+    if (cur) sonuc.push(bitir(cur, anahtar, topluHarf));
+    return sonuc;
+  };
+
+  let siraAnahtarUygulandi = false;
+  const ilkSonuc = sorulariCoz(tumSatirlar);
+  const siraGecerli = adaySiraHarfler !== null
+    && adaySiraHarfler.length >= 2
+    && adaySiraHarfler.length === ilkSonuc.length
+    && adaySiraHarfler.every((h, idx) => HARFLER.indexOf(h) < ilkSonuc[idx].secenekler.length);
+
+  if (siraGecerli && adaySiraHarfler) {
+    for (let idx = 0; idx < ilkSonuc.length; idx++) {
+      const q = ilkSonuc[idx];
+      const harf = adaySiraHarfler[idx];
+      const hi = HARFLER.indexOf(harf);
+      if (!anahtar.has(q.no)) anahtar.set(q.no, harf);
+      q.dogruIndex = hi;
+      if (q.uyari === "Doğru şık anahtarda yok") q.uyari = undefined;
+    }
+    siraAnahtarUygulandi = true;
+    sorular.push(...ilkSonuc);
+  } else if (adaySiraSatiri) {
+    sorular.push(...sorulariCoz([...tumSatirlar, adaySiraSatiri]));
+  } else {
+    sorular.push(...ilkSonuc);
   }
-  if (cur) sorular.push(bitir(cur, anahtar, topluHarf));
 
   if (sorular.length === 0) {
     genelUyarilar.push("Metinde numaralı soru bulunamadı. Örnek biçim: '1. soru', 'A) şık'...");
   }
-  if (anahtar.size === 0 && sorular.length > 0) {
+  const anahtarVar = anahtar.size > 0 || siraAnahtarUygulandi;
+  if (!anahtarVar && sorular.length > 0) {
     genelUyarilar.push("Cevap anahtarı algılanamadı; doğru şıkları elle işaretleyin.");
   }
   if (bicim.soruAyrac || bicim.sikAyrac) {
@@ -323,7 +465,7 @@ export function soruAyristir(metin: string): AyristirmaSonucu {
     );
   }
 
-  return { sorular, anahtarVar: anahtar.size > 0, genelUyarilar, bicim };
+  return { sorular, anahtarVar, genelUyarilar, bicim };
 }
 
 // Anahtar basligi (Cevap Anahtari / Cevaplar / Cevaplari) regex'i.
