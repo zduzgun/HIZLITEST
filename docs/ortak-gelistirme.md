@@ -3,6 +3,14 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-02: Ayrıştırıcı iyileştirmeleri ve arayüz yenilemesi (dal iyilestirme/aktarim-ve-arayuz)
+- Yapan: Antigravity (agy).
+- Kapsam:
+  - Belge sonundaki bitişik/ayraçlı sıra cevap anahtarı (`aabca`, `A C D`, `a-c-b-d`), boşluk doldurma / soru işaretsiz kök + 5 etiketsiz şık, iç içe `<ul>`/`<ol>` şık listeli soru adayları ve numarasız soruların tanınması (TDD). Commit `69c6468`.
+  - Yerel gömülü `Noto Sans` yazı tipi, satır içi SVG simge seti, üstte dosya simgeleri şeridi (`DosyaSeridi.tsx`: odaklanma, durum özeti ve kaldırma) ve tüm ekranların arayüz yenilemesi. Commit `ce15b1b`.
+- Test sonuçları: Vitest 33 dosya / 352 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 56 test yeşil.
+- Durum: tamamlandı (`iyilestirme/aktarim-ve-arayuz` dalında, birleştirilmedi).
+
 ## 2026-12-01: Refaktör turu 2 (dal `refaktor-2`)
 - Yöneten: Claude Code. Tur 1 main'e birleşti (`1f4ee98`, kullanıcı onayıyla). Bu tur, tur 1'den kalan üç işi kapatır.
 - Claude: çok dosyalı grup aktarımının ekran testi (Codex bulgusu 4). Commit `50842e2`. Bölmeden önce mevcut davranışı kilitler.
