@@ -3,12 +3,22 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-02: Açık kaynak lisansı (MIT) ve SignPath Foundation kod imzalama hazırlığı (dal imzalama/signpath-hazirlik)
+- Yapan: Antigravity (agy).
+- Kapsam:
+  - MIT lisansı eklendi (`LICENSE`, `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`).
+  - SignPath Foundation zorunlu politika ve dokümantasyon dosyaları eklendi (`CODE_SIGNING_POLICY.md`, `SECURITY.md`, `.signpath/artifact-configuration.xml`, `docs/SIGNPATH-BASVURU.md`), `README.md` Türkçe + İngilizce özet ve SignPath atfıyla güncellendi.
+  - `.github/workflows/surum.yml` iki aşamalı paketleme ve SignPath imzalama (`hizlitest.exe` + NSIS kurulum `.exe`) ile güncellendi; SignPath gizli anahtarları tanımlanana kadar imzasız sürüm üretmeye devam eder.
+  - Sözleşme testleri eklendi (`src/surum-akisi.test.ts`).
+- Test sonuçları: Vitest 37 dosya / 372 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 59 test yeşil, `npm run tauri bundle -- --bundles nsis --no-binary-patching` doğrulandı.
+- Durum: tamamlandı (`imzalama/signpath-hazirlik` dalında, birleştirilmedi; depo görünürlüğü ve SignPath başvurusu kullanıcı onayında).
+
 ## 2026-12-02: v0.2.0 sürüm hazırlığı ve main birleştirme (kullanıcı onayıyla)
 - Yapan: Antigravity (agy).
 - Kapsam:
   - Sürüm numarası `0.2.0` olarak güncellendi (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`), `docs/KURULUM.md` sürüm notlarıyla güncellendi.
-  - Kullanıcı onayıyla `iyilestirme/aktarim-ve-arayuz` dalı `main` ile birleştirilip `v0.2.0` etiketiyle yayınlandı.
-- Durum: hazırlanıyor.
+  - Kullanıcı onayıyla `iyilestirme/aktarim-ve-arayuz` dalı `main` ile birleştirilip `v0.2.0` etiketiyle yayınlandı (`https://github.com/zduzgun/HIZLITEST/releases/tag/v0.2.0`).
+- Durum: tamamlandı (`main` dalında `3efb6ff`, `v0.2.0` etiketiyle yayınlandı).
 
 ## 2026-12-02: Havuzda Toplu sil ve eğik çizgi (1/, a/) ayrıştırıcı desteği (dal iyilestirme/aktarim-ve-arayuz)
 - Yapan: Antigravity (agy).

@@ -1,12 +1,14 @@
 name: Sürüm
 
-# "v0.1.0" gibi bir etiket gönderildiğinde kurulum dosyasını ve taşınabilir zip'i üretip GitHub sürümüne yükler.
+# "v0.2.0" gibi bir etiket gönderildiğinde kurulum dosyasını ve taşınabilir zip'i üretip GitHub sürümüne yükler.
+# SignPath gizli anahtarları tanımlıysa her iki Windows çıktısını da dijital olarak imzalar.
 on:
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   surum:
@@ -20,6 +22,21 @@ jobs:
           $etiket = "${{ github.ref_name }}".TrimStart("v")
           $surum = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if ($etiket -ne $surum) { throw "Etiket ($etiket) ile tauri.conf.json sürümü ($surum) farklı." }
+
+      - name: SignPath imzalama durumu
+        id: imza
+        shell: pwsh
+        env:
+          SP_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SP_ORG: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:SP_TOKEN) -and -not [string]::IsNullOrWhiteSpace($env:SP_ORG)) {
+            "aktif=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "SignPath imzalama etkin."
+          } else {
+            "aktif=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "SignPath gizli anahtarları tanımlı değil; sürüm imzasız üretilecek."
+          }
 
       - uses: actions/setup-node@v5
         with:
@@ -37,19 +54,109 @@ jobs:
         run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Kurulum dosyası
-        run: npm run tauri build
+      - name: Uygulama dosyasını derle
+        run: npm run tauri build -- --no-bundle
+
+      - name: İmzasız uygulama dosyasını hazırla
+        if: steps.imza.outputs.aktif == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force imzasiz-uygulama | Out-Null
+          Copy-Item src-tauri/target/release/hizlitest.exe imzasiz-uygulama/hizlitest.exe -Force
+
+      - name: İmzasız uygulama artifact yükle
+        id: imzasiz_uygulama
+        if: steps.imza.outputs.aktif == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imzasiz-uygulama
+          path: imzasiz-uygulama/hizlitest.exe
+          retention-days: 1
+
+      - name: Uygulamayı SignPath ile imzala
+        if: steps.imza.outputs.aktif == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'hizlitest' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.imzasiz_uygulama.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: imzali-uygulama
+
+      - name: İmzalı uygulama dosyasını doğrula ve yerleştir
+        if: steps.imza.outputs.aktif == 'true'
+        shell: pwsh
+        run: |
+          Get-ChildItem imzali-uygulama -Filter *.zip -Recurse | ForEach-Object {
+            Expand-Archive -Path $_.FullName -DestinationPath imzali-uygulama/acilan -Force
+          }
+          $exe = Get-ChildItem imzali-uygulama -Filter hizlitest.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem imzali-uygulama -Filter *.exe -Recurse | Select-Object -First 1 }
+          if (-not $exe) { throw "İmzalı uygulama exe dosyası bulunamadı." }
+          $imza = Get-AuthenticodeSignature $exe.FullName
+          if ($imza.Status -ne "Valid") { throw "Uygulama dijital imzası geçerli değil: $($imza.Status)" }
+          Copy-Item $exe.FullName src-tauri/target/release/hizlitest.exe -Force
 
       - name: Taşınabilir paket
         shell: pwsh
         run: ./scripts/tasinabilir-paket.ps1 -Surum ("${{ github.ref_name }}".TrimStart("v"))
+
+      - name: Kurulum dosyası
+        run: npm run tauri bundle -- --bundles nsis --no-binary-patching
+
+      - name: İmzasız kurulum dosyasını hazırla
+        if: steps.imza.outputs.aktif == 'true'
+        shell: pwsh
+        run: |
+          $kurulum = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $kurulum) { throw "İmzasız kurulum dosyası bulunamadı." }
+          New-Item -ItemType Directory -Force imzasiz-kurulum | Out-Null
+          Copy-Item $kurulum.FullName (Join-Path "imzasiz-kurulum" $kurulum.Name) -Force
+          "KURULUM_DOSYA_ADI=$($kurulum.Name)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: İmzasız kurulum artifact yükle
+        id: imzasiz_kurulum
+        if: steps.imza.outputs.aktif == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imzasiz-kurulum
+          path: imzasiz-kurulum
+          retention-days: 1
+
+      - name: Kurulum dosyasını SignPath ile imzala
+        if: steps.imza.outputs.aktif == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'hizlitest' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.imzasiz_kurulum.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: imzali-kurulum
+
+      - name: İmzalı kurulum dosyasını doğrula ve yerleştir
+        if: steps.imza.outputs.aktif == 'true'
+        shell: pwsh
+        run: |
+          Get-ChildItem imzali-kurulum -Filter *.zip -Recurse | ForEach-Object {
+            Expand-Archive -Path $_.FullName -DestinationPath imzali-kurulum/acilan -Force
+          }
+          $kurulum = Get-ChildItem imzali-kurulum -Filter "*-setup.exe" -Recurse | Select-Object -First 1
+          if (-not $kurulum) { $kurulum = Get-ChildItem imzali-kurulum -Filter *.exe -Recurse | Select-Object -First 1 }
+          if (-not $kurulum) { throw "İmzalı kurulum dosyası bulunamadı." }
+          $imza = Get-AuthenticodeSignature $kurulum.FullName
+          if ($imza.Status -ne "Valid") { throw "Kurulum dijital imzası geçerli değil: $($imza.Status)" }
+          Copy-Item $kurulum.FullName (Join-Path "src-tauri/target/release/bundle/nsis" $env:KURULUM_DOSYA_ADI) -Force
 
       - name: GitHub sürümü
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $kurulum = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
-          $zip = Get-ChildItem dist-paket/*.zip | Select-Object -First 1
+          $kurulum = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          $zip = Get-ChildItem dist-paket/*.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (-not $kurulum -or -not $zip) { throw "Kurulum dosyası ya da zip bulunamadı." }
           gh release create "${{ github.ref_name }}" $kurulum.FullName $zip.FullName --title "HIZLITEST ${{ github.ref_name }}" --notes-file docs/KURULUM.md
