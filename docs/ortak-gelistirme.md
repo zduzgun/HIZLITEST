@@ -3,6 +3,14 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-02: Havuzda Toplu sil ve eğik çizgi (1/, a/) ayrıştırıcı desteği (dal iyilestirme/aktarim-ve-arayuz)
+- Yapan: Antigravity (agy).
+- Kapsam:
+  - Ayrıştırıcıya `1/`, `1 /`, `Soru 1/`, `a/`..`e/`, `A/`..`E/` ve Word en-tire (`–`) desteği eklendi; `1/2` kesri, `2 / 4` sayfa numarası, `1/ml` birimi ve `A/B`, `c/s` oranları korundu (TDD). Commit `8e23ef5`.
+  - Rust katmanına tek işlemde çalışan `soru_toplu_sil` komutu (ve boş kalan grup temizliği; kayıtlı sınavları bozmadan) eklendi; Havuz üst araç çubuğuna `Toplu sil` düğmesi, `TopluSilPaneli` (Tümünü seç / Seçimi kaldır, onaylı silme) ve kart seçim kutuları eklendi (TDD). Commit `b0ca0a2`.
+- Test sonuçları: Vitest 36 dosya / 368 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 59 test yeşil.
+- Durum: tamamlandı (`iyilestirme/aktarim-ve-arayuz` dalında, birleştirilmedi).
+
 ## 2026-12-02: Tek ZIP sınav paketi ve çift ayraçlı etiket desteği (dal iyilestirme/aktarim-ve-arayuz)
 - Yapan: Antigravity (agy).
 - Kapsam:
