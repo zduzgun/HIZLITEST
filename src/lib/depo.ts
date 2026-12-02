@@ -43,5 +43,9 @@ export const yedekDurumu = () => cagir<YedekDurumu>("yedek_durumu");
 /** Verilerin tutulduğu klasör (kurulumda %APPDATA%\HIZLITEST, taşınabilirde exe yanındaki HIZLITEST-veri). */
 export const veriKlasoruYolu = () => cagir<string>("veri_klasoru_yolu");
 export const htmlPdfYaz = (html: string, hedef: string) => cagir<void>("html_pdf_yaz", { html, hedef });
+export const htmlPdfBaytlari = async (html: string): Promise<Uint8Array> =>
+  new Uint8Array(await cagir<number[]>("html_pdf_baytlari", { html }));
+export const dosyaYaz = (hedef: string, veri: Uint8Array) =>
+  cagir<void>("dosya_yaz", { hedef, veri: Array.from(veri) });
 export const ayarGetir = () => cagir<KapakAlanlari>("ayar_getir");
 export const ayarKaydet = (kapak: KapakAlanlari) => cagir<void>("ayar_kaydet", { kapak });

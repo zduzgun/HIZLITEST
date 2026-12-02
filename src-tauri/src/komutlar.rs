@@ -148,9 +148,26 @@ pub fn ayar_kaydet(depo: State<'_, DepoDurumu>, kapak: KapakAlanlari) -> Cevap<(
     ile(&depo, |d| d.ayar_kaydet(&kapak))
 }
 
+pub fn dosya_yaz_diske(hedef: &std::path::Path, veri: &[u8]) -> Result<(), String> {
+    if veri.is_empty() {
+        return Err("Boş dosya yazılamaz.".into());
+    }
+    std::fs::write(hedef, veri).map_err(|e| format!("Dosya yazılamadı ({}): {e}", hedef.display()))
+}
+
 #[tauri::command]
 pub async fn html_pdf_yaz(app: AppHandle, html: String, hedef: String) -> Cevap<()> {
     crate::pdf::html_pdf_yaz_uygulama(app, html, hedef).await
+}
+
+#[tauri::command]
+pub async fn html_pdf_baytlari(app: AppHandle, html: String) -> Cevap<Vec<u8>> {
+    crate::pdf::html_pdf_baytlari_uygulama(app, html).await
+}
+
+#[tauri::command]
+pub fn dosya_yaz(hedef: String, veri: Vec<u8>) -> Cevap<()> {
+    dosya_yaz_diske(std::path::Path::new(&hedef), &veri)
 }
 
 #[cfg(test)]
@@ -169,5 +186,15 @@ mod tests {
             "siklariKaristirma":true,"grupId":null,"grupSira":null}"#;
         let g: SoruGirdi = serde_json::from_str(json).unwrap();
         assert_eq!((g.ders_id, g.kok_html.as_str()), (1, "<p>a</p>"));
+    }
+
+    #[test]
+    fn dosya_yaz_diske_yazar_ve_bos_veriyi_reddeder() {
+        let dir = tempfile::tempdir().unwrap();
+        let yol = dir.path().join("paket.zip");
+        assert_eq!(dosya_yaz_diske(&yol, &[]), Err("Boş dosya yazılamaz.".into()));
+        assert!(!yol.exists());
+        dosya_yaz_diske(&yol, b"PK\x03\x04").unwrap();
+        assert_eq!(std::fs::read(&yol).unwrap(), b"PK\x03\x04");
     }
 }

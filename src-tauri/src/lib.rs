@@ -37,6 +37,8 @@ pub fn run() {
             komutlar::ayar_getir,
             komutlar::ayar_kaydet,
             komutlar::html_pdf_yaz,
+            komutlar::html_pdf_baytlari,
+            komutlar::dosya_yaz,
         ])
         .run(tauri::generate_context!());
     if let Err(e) = sonuc {

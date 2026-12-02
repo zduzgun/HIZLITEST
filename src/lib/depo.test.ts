@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { dersEkle, geriYukle, htmlPdfYaz, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
+import { dersEkle, dosyaYaz, geriYukle, htmlPdfBaytlari, htmlPdfYaz, grupCoz, grupOlustur, resimPngYap, sinavGetir, soruKaydet, soruListele, sorulariTopluKaydet, veriKlasoruYolu, yedekAl, yedekDurumu, yedekOzeti } from "./depo";
 import type { SoruGirdi } from "./tipler";
 
 afterEach(() => clearMocks());
@@ -103,5 +103,21 @@ describe("depo istemcisi", () => {
     });
     await expect(htmlPdfYaz("<p>x</p>", "C:\\a.pdf")).rejects.toThrow("yazıcı hatası");
     expect(cagrilar).toEqual([["html_pdf_yaz", { html: "<p>x</p>", hedef: "C:\\a.pdf" }]]);
+  });
+
+  it("htmlPdfBaytlari ve dosyaYaz komutları doğru yükle çağrılır", async () => {
+    const cagrilar: [string, unknown][] = [];
+    mockIPC((komut, yuk) => {
+      cagrilar.push([komut, yuk]);
+      if (komut === "html_pdf_baytlari") return [37, 80, 68, 70];
+      return null;
+    });
+    const pdfBayt = await htmlPdfBaytlari("<p>deneme</p>");
+    expect(pdfBayt).toEqual(new Uint8Array([37, 80, 68, 70]));
+    await dosyaYaz("C:\\paket.zip", new Uint8Array([80, 75, 3, 4]));
+    expect(cagrilar).toEqual([
+      ["html_pdf_baytlari", { html: "<p>deneme</p>" }],
+      ["dosya_yaz", { hedef: "C:\\paket.zip", veri: [80, 75, 3, 4] }],
+    ]);
   });
 });

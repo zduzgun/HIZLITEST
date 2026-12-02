@@ -22,8 +22,8 @@ pub fn yazdirma_ayarlari() -> YazdirmaAyarlari {
     }
 }
 
-/// %TEMP%\HIZLITEST\yazdir-<rastgele>.html
-pub fn gecici_html_yolu() -> PathBuf {
+/// %TEMP%\HIZLITEST\yazdir-<rastgele>.<uzanti>
+fn gecici_dosya_yolu(uzanti: &str) -> PathBuf {
     use std::sync::atomic::{AtomicU64, Ordering};
     static SAYAC: AtomicU64 = AtomicU64::new(0);
     let klasor = std::env::temp_dir().join("HIZLITEST");
@@ -33,7 +33,17 @@ pub fn gecici_html_yolu() -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let sira = SAYAC.fetch_add(1, Ordering::Relaxed);
-    klasor.join(format!("yazdir-{}-{zaman}-{sira}.html", std::process::id()))
+    klasor.join(format!("yazdir-{}-{zaman}-{sira}.{uzanti}", std::process::id()))
+}
+
+/// %TEMP%\HIZLITEST\yazdir-<rastgele>.html
+pub fn gecici_html_yolu() -> PathBuf {
+    gecici_dosya_yolu("html")
+}
+
+/// %TEMP%\HIZLITEST\yazdir-<rastgele>.pdf
+pub fn gecici_pdf_yolu() -> PathBuf {
+    gecici_dosya_yolu("pdf")
 }
 
 use std::sync::mpsc;
@@ -131,6 +141,18 @@ pub async fn html_pdf_yaz_uygulama<R: Runtime>(app: AppHandle<R>, html: String, 
     sonuc
 }
 
+/// HTML'i A4 PDF baytları olarak üretir; geçici PDF dosyasını temizler.
+pub async fn html_pdf_baytlari_uygulama<R: Runtime>(app: AppHandle<R>, html: String) -> Result<Vec<u8>, String> {
+    let gecici = gecici_pdf_yolu();
+    let yazma = html_pdf_yaz_uygulama(app, html, gecici.to_string_lossy().into_owned()).await;
+    let sonuc = match yazma {
+        Ok(()) => std::fs::read(&gecici).map_err(|e| format!("Üretilen PDF okunamadı: {e}")),
+        Err(e) => Err(e),
+    };
+    let _ = std::fs::remove_file(&gecici);
+    sonuc
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,6 +174,16 @@ mod tests {
         assert_ne!(a, b);
         assert!(a.starts_with(std::env::temp_dir().join("HIZLITEST")));
         assert_eq!(a.extension().unwrap(), "html");
+        assert!(a.parent().unwrap().is_dir());
+    }
+
+    #[test]
+    fn gecici_pdf_yolu_temp_altinda_ve_benzersiz() {
+        let a = gecici_pdf_yolu();
+        let b = gecici_pdf_yolu();
+        assert_ne!(a, b);
+        assert!(a.starts_with(std::env::temp_dir().join("HIZLITEST")));
+        assert_eq!(a.extension().unwrap(), "pdf");
         assert!(a.parent().unwrap().is_dir());
     }
 }
