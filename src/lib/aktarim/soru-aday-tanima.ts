@@ -3,6 +3,7 @@ import {
   anahtarBasligiMi,
   boslukDoldurmaMi,
   etiketsizSoruKokuMu,
+  harfSecenegiCoz,
   inlineSiklar,
   kapanisDilegiMi,
   ortakSoruAraligi,
@@ -27,8 +28,7 @@ export function sayfaBasligiMi(p: BelgeParcasi): boolean {
     || /^s[ıi]nav\s+(?:bitmi[şs]tir|sona\s+ermi[şs]tir)\b/i.test(p.metin);
 }
 export function secenekIsareti(metin: string): { idx: number; metin: string } | null {
-  const m = metin.match(/^\(?\s*([A-Fa-f])\s*(?:\.\)|-\)|[).:\-])\s*([\s\S]*)$/);
-  return m ? { idx: m[1].toUpperCase().charCodeAt(0) - 65, metin: m[2].trim() } : null;
+  return harfSecenegiCoz(metin, true);
 }
 export function etiketsizSecenekParcasiMi(p: BelgeParcasi, sahip: Element | null): boolean {
   return p.tip === "metin" && !p.tabloSayisi && !p.gorseller.length && !p.engeller.length && !p.liste

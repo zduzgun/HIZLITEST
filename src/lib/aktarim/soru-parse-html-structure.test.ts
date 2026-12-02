@@ -766,3 +766,67 @@ test("çift ayraçlı soru ve şık etiketleri ayraç kalıntısı bırakmadan a
   assert.deepEqual(r.sorular[1].secenekler, ["Altı", "Yedi", "Sekiz", "Dokuz", "On"]);
   assert.equal(r.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
 });
+
+test("eğik çizgi ve tireli soru/şık etiketleri (1/, 1-, a/, A-, a., a)) ayrıştırılır", () => {
+  const html = ""
+    + "<p>1/ Birinci örnek nedir?</p>"
+    + "<p>a/ İlk seçenek</p><p>b/ İkinci seçenek</p><p>c / Üçüncü seçenek</p><p>d/ Dördüncü seçenek</p><p>e/ Beşinci seçenek</p>"
+    + "<p>2 / İkinci örnek nedir?</p>"
+    + "<p>A/ Seçenek A</p><p>B/ Seçenek B</p><p>C/ Seçenek C</p><p>D/ Seçenek D</p><p>E/ Seçenek E</p>"
+    + "<p>3/Başlangıç sorusu hangisidir?</p>"
+    + "<p>a/Bitişik A</p><p>b/Bitişik B</p><p>c/Bitişik C</p><p>d/Bitişik D</p><p>e/Bitişik E</p>"
+    + "<p>4- Tireli soru nedir?</p>"
+    + "<p>A- Bir</p><p>B- İki</p><p>C- Üç</p><p>D- Dört</p><p>E- Beş</p>"
+    + "<p>5 \u2013 En-tire soru nedir?</p>"
+    + "<p>a. Nokta A</p><p>b. Nokta B</p><p>c) Parantez C</p><p>d\u2013 En-tire D</p><p>e/ Eğik E</p>"
+    + "<p>Soru 6/ Satır içi seçenekler nedir?</p>"
+    + "<p>A/ bir B/ iki C/ üç D/ dört E/ beş</p>"
+    + "<p>Cevap Anahtarı</p>"
+    + "<p>1/A 2/C 3 / D 4-B 5\u2013E 6/A</p>";
+  const r = soruAyristirHtml(html);
+  assert.equal(r.sorular.length, 6);
+  assert.deepEqual(r.sorular.map((q) => [q.no, q.kok]), [
+    [1, "Birinci örnek nedir?"],
+    [2, "İkinci örnek nedir?"],
+    [3, "Başlangıç sorusu hangisidir?"],
+    [4, "Tireli soru nedir?"],
+    [5, "En-tire soru nedir?"],
+    [6, "Satır içi seçenekler nedir?"],
+  ]);
+  assert.deepEqual(r.sorular[0].secenekler, ["İlk seçenek", "İkinci seçenek", "Üçüncü seçenek", "Dördüncü seçenek", "Beşinci seçenek"]);
+  assert.deepEqual(r.sorular[1].secenekler, ["Seçenek A", "Seçenek B", "Seçenek C", "Seçenek D", "Seçenek E"]);
+  assert.deepEqual(r.sorular[2].secenekler, ["Bitişik A", "Bitişik B", "Bitişik C", "Bitişik D", "Bitişik E"]);
+  assert.deepEqual(r.sorular[3].secenekler, ["Bir", "İki", "Üç", "Dört", "Beş"]);
+  assert.deepEqual(r.sorular[4].secenekler, ["Nokta A", "Nokta B", "Parantez C", "En-tire D", "Eğik E"]);
+  assert.deepEqual(r.sorular[5].secenekler, ["bir", "iki", "üç", "dört", "beş"]);
+  assert.deepEqual(r.sorular.map((q) => q.dogruIndex), [0, 2, 3, 1, 4, 0]);
+  assert.equal(r.sorular.every((q) => aktarilabilirSoru(onizSoruYap(q))), true);
+});
+
+test("kesir, sayfa numarası ve oran/birim eğik çizgileri soru veya şık sayılmaz", () => {
+  const html = ""
+    + "<p>1. Bir çözelti hazırlanırken</p>"
+    + "<p>1/ml çözelti hazırlanır.</p>"
+    + "<p>1/mol başına enerji verir.</p>"
+    + "<p>1/2 oranında artar ve sonuç ne olur?</p>"
+    + "<p>Sayfa 2 / 4</p>"
+    + "<p>2 / 4</p>"
+    + "<p>A/B testi sonucu</p>"
+    + "<p>c/s oranı ölçülür</p>"
+    + "<p>A) Birinci değer A/B testi B) İkinci değer c/s oranı C) Üçüncü değer</p>"
+    + "<p>d/dk hızında değişir</p>"
+    + "<p>D) Dördüncü değer E) Beşinci değer</p>";
+  const r = soruAyristirHtml(html);
+  assert.equal(r.sorular.length, 1);
+  assert.equal(r.sorular[0].no, 1);
+  assert.match(r.sorular[0].kok, /1\/ml çözelti hazırlanır/);
+  assert.match(r.sorular[0].kok, /1\/mol başına enerji verir/);
+  assert.match(r.sorular[0].kok, /1\/2 oranında artar/);
+  assert.match(r.sorular[0].kok, /A\/B testi sonucu/);
+  assert.match(r.sorular[0].kok, /c\/s oranı ölçülür/);
+  assert.equal(r.sorular[0].secenekler.length, 5);
+  assert.equal(r.sorular[0].secenekler[0], "Birinci değer A/B testi");
+  assert.equal(r.sorular[0].secenekler[1], "İkinci değer c/s oranı");
+  assert.match(r.sorular[0].secenekler[2], /^Üçüncü değer d\/dk hızında değişir$/);
+  assert.deepEqual(r.sorular[0].aktarimEngelleri, []);
+});

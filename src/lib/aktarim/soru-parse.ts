@@ -122,15 +122,42 @@ export function kokMetniniHtmlYap(kok: string): string {
     .join("\n");
 }
 
-// Sik satiri mi? Donus: harf (0-4) veya null.
-export function sikHarfi(ln: string): { idx: number; metin: string } | null {
-  // A) A. A- A: A.) A-) a) (A)  -- harf + ayrac + bosluk/metin
-  const m = ln.match(/^\(?\s*([A-Ea-e])\s*(?:\.\)|-\)|[\)\.\-:])\s*(.*)$/);
-  if (m) {
-    const idx = HARFLER.indexOf(m[1].toUpperCase());
-    if (idx >= 0) return { idx, metin: m[2].trim() };
+// Sik satiri mi? Oran ("A/B", "c/s") ve birim ("d/dk") haric tum yaygin ayraclar desteklenir.
+export function harfSecenegiCoz(ln: string, fDahil = false): { idx: number; metin: string } | null {
+  const std = ln.match(
+    fDahil
+      ? /^\(?\s*([A-Fa-f])\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:])\s*([\s\S]*)$/
+      : /^\(?\s*([A-Ea-e])\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:])\s*([\s\S]*)$/,
+  );
+  if (std) {
+    return { idx: std[1].toUpperCase().charCodeAt(0) - 65, metin: std[2].trim() };
+  }
+  const boslukluEgik = ln.match(
+    fDahil
+      ? /^\(?\s*([A-Fa-f])\s*\/(?:\s+([\s\S]*)|\s*)$/
+      : /^\(?\s*([A-Ea-e])\s*\/(?:\s+([\s\S]*)|\s*)$/,
+  );
+  if (boslukluEgik) {
+    return { idx: boslukluEgik[1].toUpperCase().charCodeAt(0) - 65, metin: (boslukluEgik[2] ?? "").trim() };
+  }
+  const bitisikEgik = ln.match(
+    fDahil
+      ? /^\(?\s*([A-Fa-f])\/([^\s/]{2,}[\s\S]*)$/
+      : /^\(?\s*([A-Ea-e])\/([^\s/]{2,}[\s\S]*)$/,
+  );
+  if (bitisikEgik) {
+    const harf = bitisikEgik[1];
+    const metin = bitisikEgik[2].trim();
+    if (harf === harf.toLowerCase() && /^(?:dk|sn|ml|dl|cl|mm|cm|mg|kg|lt|mol)\b/.test(metin)) {
+      return null;
+    }
+    return { idx: harf.toUpperCase().charCodeAt(0) - 65, metin };
   }
   return null;
+}
+
+export function sikHarfi(ln: string): { idx: number; metin: string } | null {
+  return harfSecenegiCoz(ln, false);
 }
 
 // Soru basligi mi? Donus: numara + kalan kok.
@@ -157,14 +184,20 @@ export function soruNo(ln: string): { no: number; kok: string } | null {
   if (/^(?:soru(?:lar)?|questions?)\s+\d+\s*[-–—]\s*\d+/i.test(ln.trim())) return null;
   const parantezli = ln.match(/^\(\s*(\d{1,3})\s*\)\s*([\s\S]*)$/);
   if (parantezli) return { no: Number(parantezli[1]), kok: parantezli[2].trim() };
-  // "Soru 12:" / "SORU 12 -" gibi
-  let m = ln.match(/^soru\s*(\d+)\s*(?:\.\)|-\)|[\)\.\-:])?\s*(.*)$/i);
+  // "Soru 12:" / "SORU 12 -" / "Soru 12/" gibi
+  let m = ln.match(/^soru\s*(\d+)\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:/])?\s*(.*)$/i);
   if (m) return { no: parseInt(m[1]), kok: m[2].trim() };
   // "12." "12)" "12-" "12:" "12.)" "12-)" + metin (ayni satirda)
-  m = ln.match(/^(\d{1,3})\s*(?:\.\)|-\)|[\)\.\-:])\s*(.+)$/);
+  m = ln.match(/^(\d{1,3})\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:])\s*(.+)$/);
   if (m) return { no: parseInt(m[1]), kok: m[2].trim() };
-  // "12." / "12)" tek basina - soru metni sonraki satir(lar)da (kitapcik bicimi)
-  m = ln.match(/^(\d{1,3})\s*(?:\.\)|-\)|[\)\.\-:])\s*$/);
+  // "12/" "12 /" + metin (kesir veya "2 / 4" haric)
+  m = ln.match(/^(\d{1,3})\s*\/\s+(.+)$/);
+  if (m && !/^\d+\s*$/.test(m[2])) return { no: parseInt(m[1]), kok: m[2].trim() };
+  // Bitisik "12/Metin" (kesir "1/2" ve birim "1/ml", "1/mol", "1/sn" haric)
+  m = ln.match(/^(\d{1,3})\/((?:[A-ZÇĞİÖŞÜ"“'(]|[a-zçğıöşü]{4,})[\s\S]*)$/);
+  if (m && m[2].trim().length >= 3) return { no: parseInt(m[1]), kok: m[2].trim() };
+  // "12." / "12)" / "12/" tek basina - soru metni sonraki satir(lar)da (kitapcik bicimi)
+  m = ln.match(/^(\d{1,3})\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:/])\s*$/);
   if (m) return { no: parseInt(m[1]), kok: "" };
   return null;
 }
@@ -177,7 +210,7 @@ export function inlineSiklar(
   ln: string,
   beklenenIdx = 0
 ): { stem: string; opts: { idx: number; metin: string }[] } | null {
-  const re = /(?:^|[\s(])([A-Ea-e])(?:[).:]|-(?=\s|$))/g;
+  const re = /(?:^|[\s(])([A-Ea-e])(?:\.\)|[-\u2013]\)|[).:]|[-\u2013/](?=\s|$))/g;
   const marks: { start: number; after: number; idx: number }[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(ln))) {
@@ -215,9 +248,9 @@ export function bicimTespit(govde: string): BicimBilgi {
   const sikSay: Record<string, number> = {};
   for (const ham of govde.split("\n")) {
     const ln = ham.trim();
-    let m = ln.match(/^\d{1,3}\s*([)\.\-:])/);
+    let m = ln.match(/^\d{1,3}\s*(\.\)|[-\u2013]\)|[)\.\-\u2013:]|\/(?=\s+\D|\s*$|(?:[A-ZÇĞİÖŞÜ"“'(]|[a-zçğıöşü]{4,})))/);
     if (m) soruSay[m[1]] = (soruSay[m[1]] || 0) + 1;
-    m = ln.match(/^\(?\s*[A-Ea-e]\s*([)\.\-:])/);
+    m = ln.match(/^\(?\s*[A-Ea-e]\s*(\.\)|[-\u2013]\)|[)\.\-\u2013:]|\/(?=\s|$|[^\s/]{2,}))/);
     if (m) sikSay[m[1]] = (sikSay[m[1]] || 0) + 1;
   }
   const dom = (o: Record<string, number>) =>
@@ -476,8 +509,8 @@ export function anahtariCoz(bolum: string): Map<number, string> {
   const anahtar = new Map<number, string>();
   if (!bolum) return anahtar;
 
-  // 1) Satir ici eslesmeler: "1 A", "1) A", "1- A", "1: A", "1.A", tab dahil
-  for (const m of bolum.matchAll(/(\d{1,3})\s*[\)\.\-:\t ]\s*([A-Ea-e])\b/g)) {
+  // 1) Satir ici eslesmeler: "1 A", "1) A", "1- A", "1: A", "1.A", "1/A", tab dahil
+  for (const m of bolum.matchAll(/(\d{1,3})\s*(?:\.\)|[-\u2013]\)|[\)\.\-\u2013:/\t ])\s*([A-Ea-e])\b/g)) {
     anahtar.set(parseInt(m[1]), m[2].toUpperCase());
   }
   if (anahtar.size > 0) return anahtar;

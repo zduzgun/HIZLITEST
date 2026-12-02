@@ -152,6 +152,33 @@ describe("metniOku / htmliOku", () => {
     expect(r.sorular.map((s) => s.dogruIndex)).toEqual([1, 2, 0]);
     expect(r.sorular.every((s) => s.aktarimEngelleri.length === 0)).toBe(true);
   });
+
+  it("düz metinde 1/, 2 /, a/..e/ ve 1/B anahtarını kesir veya A/B oranını bozmadan okur", () => {
+    const metin = [
+      "1/ Bir çözeltide 1/2 oranında seyreltme ve A/B testi yapılırsa ne olur?",
+      "a/ İlk değer",
+      "b/ İkinci değer",
+      "c/ Üçüncü değer",
+      "d/ Dördüncü değer",
+      "e/ Beşinci değer",
+      "2 / İkinci örnek soru nedir?",
+      "a/ alfa",
+      "b/ beta",
+      "c/ gama",
+      "d/ delta",
+      "e/ epsilon",
+      "Cevap Anahtarı",
+      "1/B 2/D",
+    ].join("\n");
+    const r = metniOku("egik.txt", metin);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.sorular).toHaveLength(2);
+    expect(r.sorular.map((s) => s.no)).toEqual([1, 2]);
+    expect(r.sorular[0].secenekler.map((s) => s.slice(0, 1))).not.toContain("a");
+    expect(r.sorular.map((s) => s.dogruIndex)).toEqual([1, 3]);
+    expect(r.sorular.every((s) => s.aktarimEngelleri.length === 0)).toBe(true);
+  });
 });
 
 describe("onizdenSoruGirdisi", () => {
