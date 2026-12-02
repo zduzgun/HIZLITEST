@@ -1,1 +1,86 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background-color: #f6f8fa;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label:has(> input[type="file"]:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
+.prose-soru,
+.soru-onizleme {
+  line-height: 1.55;
+  color: #1e293b;
+}
+
+.prose-soru p + p,
+.soru-onizleme p + p {
+  margin-top: 0.4rem;
+}
+
+.prose-soru table,
+.soru-onizleme table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.prose-soru th,
+.prose-soru td,
+.soru-onizleme th,
+.soru-onizleme td {
+  border: 1px solid #cbd5e1;
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose-soru th,
+.soru-onizleme th {
+  background-color: #f8fafc;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.prose-soru img,
+.soru-onizleme img {
+  display: block;
+  max-height: 18rem;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+}
+
+.prose-soru sup,
+.prose-soru sub,
+.soru-onizleme sup,
+.soru-onizleme sub {
+  font-size: 0.75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.prose-soru sup,
+.soru-onizleme sup {
+  top: -0.4em;
+}
+
+.prose-soru sub,
+.soru-onizleme sub {
+  bottom: -0.25em;
+}

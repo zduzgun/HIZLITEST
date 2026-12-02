@@ -24,7 +24,9 @@ function Dugme(p: { etiket: string; aktif?: boolean; onClick: () => void; childr
       aria-label={p.etiket}
       onMouseDown={(e) => e.preventDefault()}
       onClick={p.onClick}
-      className={`min-w-7 rounded px-1.5 py-0.5 text-sm ${p.aktif ? "bg-teal-700 text-white" : "hover:bg-slate-200"}`}
+      className={`min-w-7 rounded-md px-2 py-1 text-xs font-medium transition ${
+        p.aktif ? "bg-teal-700 text-white shadow-2xs" : "text-slate-700 hover:bg-slate-200/80"
+      }`}
     >
       {p.children}
     </button>
@@ -42,7 +44,7 @@ export default function ZenginMetin({ etiket, deger, onDegis, kucuk }: Ozellikle
     ],
     content: deger,
     editorProps: {
-      attributes: { "aria-label": etiket, class: `prose-soru px-2 py-1.5 outline-none ${kucuk ? "min-h-8" : "min-h-24"}` },
+      attributes: { "aria-label": etiket, class: `prose-soru px-3 py-2 outline-none ${kucuk ? "min-h-9" : "min-h-28"}` },
       handlePaste: (gorunum, olay) => {
         const pano = olay.clipboardData;
         const dosya = pano ? yapistirilacakResim({ files: [...pano.files], types: [...pano.types] }) : null;
@@ -67,8 +69,8 @@ export default function ZenginMetin({ etiket, deger, onDegis, kucuk }: Ozellikle
 
   if (!editor) return null;
   return (
-    <div className="rounded border border-slate-300 bg-white focus-within:border-teal-600">
-      <div className="flex flex-wrap gap-0.5 border-b border-slate-200 bg-slate-50 px-1 py-0.5">
+    <div className="overflow-hidden rounded-xl border border-slate-300 bg-white transition focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15">
+      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50/90 px-2 py-1">
         <Dugme etiket="Kalın" aktif={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}>
           <b>K</b>
         </Dugme>

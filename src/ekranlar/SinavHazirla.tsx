@@ -1,14 +1,15 @@
 // Sınav hazırlama: soru seçimi, rastgele doldurma, kapak bilgileri, kitapçık üretimi ve PDF.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { HataSimgesi, IndirSimgesi, OnaySimgesi } from "../bilesenler/Simgeler";
 import { ayarGetir, dersListele, konuListele, sinavKaydet, soruListele } from "../lib/depo";
 import { evrakPdfleriniKaydet } from "../lib/evrak";
 import { guvenliHtml } from "../lib/guvenli-html";
+import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 import { YetersizSoruHatasi, rastgeleDoldur } from "../lib/rastgele-doldur";
 import { sinavGirdisiHazirla } from "../lib/sinav-girdisi";
 import type { Ders, KapakAlanlari, Konu, SinavGirdi, Soru } from "../lib/tipler";
 import KapakFormu from "./sinav/KapakFormu";
 import RastgeleDoldurFormu from "./sinav/RastgeleDoldurFormu";
-import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 
 const bugun = () => new Date().toISOString().slice(0, 10);
 
@@ -170,43 +171,87 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
   const olusturulamaz = kaydedilen !== null || secili.length === 0 || !sinavAdi.trim() || calisiyor;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_23rem]">
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label>
-            Ders
-            <select aria-label="Ders" value={dersId ?? ""} onChange={(e) => setDersId(Number(e.target.value))} className="ml-2 rounded border px-2 py-1">
-              {dersler.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
-            </select>
-          </label>
-          <label>
-            Şık sayısı
-            <select aria-label="Şık sayısı" value={sikSayisi} onChange={(e) => setSikSayisi(Number(e.target.value) as 4 | 5)} className="ml-2 rounded border px-2 py-1">
-              <option value="5">5</option>
-              <option value="4">4</option>
-            </select>
-          </label>
-          <span className="text-slate-500">{secili.length} soru seçili / {havuz.length}</span>
-          <button type="button" onClick={() => setSecili([])} className="rounded border px-2 py-0.5">Seçimi temizle</button>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 text-sm shadow-2xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 font-medium text-slate-700">
+              Ders
+              <select
+                aria-label="Ders"
+                value={dersId ?? ""}
+                onChange={(e) => setDersId(Number(e.target.value))}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 focus:border-teal-600 focus:outline-none"
+              >
+                {dersler.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 font-medium text-slate-700">
+              Şık sayısı
+              <select
+                aria-label="Şık sayısı"
+                value={sikSayisi}
+                onChange={(e) => setSikSayisi(Number(e.target.value) as 4 | 5)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 focus:border-teal-600 focus:outline-none"
+              >
+                <option value="5">5</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-900 ring-1 ring-teal-200">
+              {secili.length} soru seçili / {havuz.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSecili([])}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Seçimi temizle
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-1.5">
-          {havuz.map((s, i) => (
-            <label key={s.id} className={`flex gap-2 rounded border p-2 ${seciliSet.has(s.id) ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-white"}`}>
-              <input type="checkbox" aria-label={`Seç: ${i + 1}`} checked={seciliSet.has(s.id)} onChange={() => degistir(s.id)} />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs text-slate-500">
-                  {konuAdi(s.konuId)}
-                  {kullanimEtiketi(s.sonKullanimSirasi) && <span className="ml-2 text-amber-700">{kullanimEtiketi(s.sonKullanimSirasi)}</span>}
+        <div className="space-y-2">
+          {havuz.map((s, i) => {
+            const seciliMi = seciliSet.has(s.id);
+            const etiket = kullanimEtiketi(s.sonKullanimSirasi);
+            return (
+              <label
+                key={s.id}
+                className={`flex items-start gap-3 rounded-xl border p-3.5 transition ${
+                  seciliMi
+                    ? "border-teal-600 bg-teal-50/70 shadow-2xs"
+                    : "border-slate-200/80 bg-white hover:border-slate-300"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  aria-label={`Seç: ${i + 1}`}
+                  checked={seciliMi}
+                  onChange={() => degistir(s.id)}
+                  className="mt-1 accent-teal-700"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">{konuAdi(s.konuId)}</span>
+                    {etiket && (
+                      <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
+                        {etiket}
+                      </span>
+                    )}
+                  </div>
+                  <div className="soru-onizleme text-sm" dangerouslySetInnerHTML={{ __html: guvenliHtml(s.kokHtml) }} />
                 </div>
-                <div dangerouslySetInnerHTML={{ __html: guvenliHtml(s.kokHtml) }} />
-              </div>
-            </label>
-          ))}
+              </label>
+            );
+          })}
         </div>
       </section>
 
-      <aside className="space-y-4 text-sm">
+      <aside className="space-y-4 text-sm lg:sticky lg:top-20 lg:self-start">
         <RastgeleDoldurFormu
           konular={konular}
           konuId={rastgeleKonu}
@@ -229,18 +274,43 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
           onKitapcikSayisi={setKitapcikSayisi}
         />
 
-        {hata && <p role="alert" className="text-red-700">{hata}</p>}
-        {bilgi && <p className="text-teal-800">{bilgi}</p>}
+        {hata && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">
+            <HataSimgesi className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{hata}</span>
+          </p>
+        )}
+        {bilgi && (
+          <p className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50 p-3 text-teal-900">
+            <OnaySimgesi className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+            <span>{bilgi}</span>
+          </p>
+        )}
 
-        <button type="button" disabled={olusturulamaz} onClick={() => void olustur()} className="w-full rounded bg-teal-700 px-4 py-2 font-medium text-white disabled:opacity-40">
+        <button
+          type="button"
+          disabled={olusturulamaz}
+          onClick={() => void olustur()}
+          className="w-full rounded-xl bg-teal-700 px-4 py-2.5 font-semibold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-40"
+        >
           Kitapçıkları oluştur
         </button>
         {kaydedilen && (
           <div className="flex flex-col gap-2">
-            <button type="button" disabled={calisiyor} onClick={() => void pdfleriYaz(kaydedilen)} className="rounded border px-4 py-1.5 disabled:opacity-40">
-              PDF'leri tekrar kaydet
+            <button
+              type="button"
+              disabled={calisiyor}
+              onClick={() => void pdfleriYaz(kaydedilen)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              <IndirSimgesi className="h-4 w-4" />
+              <span>PDF'leri tekrar kaydet</span>
             </button>
-            <button type="button" onClick={yeniSinav} className="rounded border px-4 py-1.5">
+            <button
+              type="button"
+              onClick={yeniSinav}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50"
+            >
               Yeni sınav hazırla
             </button>
           </div>

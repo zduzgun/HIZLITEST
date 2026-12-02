@@ -1,8 +1,9 @@
 // Kapak varsayılanları ({N} şık sayısı, {S} süre); altında yedekleme bölümü.
 import { useEffect, useState } from "react";
+import { HataSimgesi, OnaySimgesi } from "../bilesenler/Simgeler";
 import { ayarGetir, ayarKaydet } from "../lib/depo";
-import type { KapakAlanlari } from "../lib/tipler";
 import { hataMetni } from "../lib/metinler";
+import type { KapakAlanlari } from "../lib/tipler";
 import YedekBolumu from "./YedekBolumu";
 
 const satirlar = (metin: string) => metin.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -45,30 +46,84 @@ export default function Ayarlar({ onGeriYuklendi }: Ozellikler) {
     }
   }
 
-  if (!kapak) return hata ? <p role="alert" className="text-red-700">{hata}</p> : null;
+  if (!kapak) {
+    return hata ? (
+      <p role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <HataSimgesi className="h-4 w-4 shrink-0" />
+        <span>{hata}</span>
+      </p>
+    ) : null;
+  }
 
   return (
-    <div className="space-y-6">
-    <form className="max-w-2xl space-y-4 text-sm" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
-      <label className="block">
-        <span className="font-medium">Kapak üst satırları</span>
-        <span className="block text-slate-500">Her satır kapağın en üstünde ortalı basılır (T.C., üniversite, fakülte).</span>
-        <textarea aria-label="Kapak üst satırları" rows={4} value={ust} onChange={(e) => setUst(e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
-      </label>
-      <label className="block">
-        <span className="font-medium">Yönergeler</span>
-        <span className="block text-slate-500">Her satır bir madde. {"{N}"} şık sayısıyla, {"{S}"} sınav süresiyle doldurulur.</span>
-        <textarea aria-label="Yönergeler" rows={6} value={yonerge} onChange={(e) => setYonerge(e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
-      </label>
-      <label className="block">
-        <span className="font-medium">Varsayılan süre (dakika)</span>
-        <input type="number" min={1} aria-label="Varsayılan süre" value={sure} onChange={(e) => setSure(Number(e.target.value))} className="ml-2 w-24 rounded border px-2 py-1" />
-      </label>
-      {hata && <p role="alert" className="text-red-700">{hata}</p>}
-      {ileti && <p className="text-teal-800">{ileti}</p>}
-      <button type="submit" className="rounded bg-teal-700 px-4 py-1.5 text-white">Kaydet</button>
-    </form>
-    <YedekBolumu onGeriYuklendi={onGeriYuklendi} />
+    <div className="max-w-3xl space-y-6">
+      <form
+        className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-sm shadow-2xs"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void kaydet();
+        }}
+      >
+        <h2 className="border-b border-slate-100 pb-3 text-base font-semibold text-slate-900">Kapak varsayılanları</h2>
+        <label className="block">
+          <span className="font-medium text-slate-800">Kapak üst satırları</span>
+          <span className="mt-0.5 block text-xs text-slate-500">
+            Her satır kapağın en üstünde ortalı basılır (T.C., üniversite, fakülte).
+          </span>
+          <textarea
+            aria-label="Kapak üst satırları"
+            rows={4}
+            value={ust}
+            onChange={(e) => setUst(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none"
+          />
+        </label>
+        <label className="block">
+          <span className="font-medium text-slate-800">Yönergeler</span>
+          <span className="mt-0.5 block text-xs text-slate-500">
+            Her satır bir madde. {"{N}"} şık sayısıyla, {"{S}"} sınav süresiyle doldurulur.
+          </span>
+          <textarea
+            aria-label="Yönergeler"
+            rows={6}
+            value={yonerge}
+            onChange={(e) => setYonerge(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none"
+          />
+        </label>
+        <label className="flex items-center gap-3">
+          <span className="font-medium text-slate-800">Varsayılan süre (dakika)</span>
+          <input
+            type="number"
+            min={1}
+            aria-label="Varsayılan süre"
+            value={sure}
+            onChange={(e) => setSure(Number(e.target.value))}
+            className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 focus:border-teal-600 focus:outline-none"
+          />
+        </label>
+        {hata && (
+          <p role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">
+            <HataSimgesi className="h-4 w-4 shrink-0" />
+            <span>{hata}</span>
+          </p>
+        )}
+        {ileti && (
+          <p className="flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-teal-900">
+            <OnaySimgesi className="h-4 w-4 shrink-0 text-teal-700" />
+            <span>{ileti}</span>
+          </p>
+        )}
+        <div>
+          <button
+            type="submit"
+            className="rounded-lg bg-teal-700 px-5 py-2 font-medium text-white shadow-xs transition hover:bg-teal-800"
+          >
+            Kaydet
+          </button>
+        </div>
+      </form>
+      <YedekBolumu onGeriYuklendi={onGeriYuklendi} />
     </div>
   );
 }

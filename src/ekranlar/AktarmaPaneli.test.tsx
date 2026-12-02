@@ -236,4 +236,39 @@ describe("AktarmaPaneli", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Her soruda tam olarak bir doğru şık olmalı.");
     expect(onBitti).not.toHaveBeenCalled();
   });
+
+  it("eklenen dosyalar üst şeritte simgeleri ve hazır sayılarıyla görünür", async () => {
+    ciz();
+    await yukle(dosya("bir.docx"), dosya("iki.docx"));
+    const serit = await screen.findByTestId("dosya-seridi");
+    expect(within(serit).getByText("bir.docx")).toBeInTheDocument();
+    expect(within(serit).getByText("iki.docx")).toBeInTheDocument();
+    expect(within(serit).getByText("2/2 hazır")).toBeInTheDocument();
+    expect(within(serit).getByText("1/1 hazır")).toBeInTheDocument();
+  });
+
+  it("üst şeritten dosya kaldırılınca önizleme güncellenir ve dosya tekrar eklenebilir", async () => {
+    ciz();
+    const f = dosya("bir.docx");
+    await yukle(f, dosya("iki.docx"));
+    await screen.findByTestId("dosya-seridi");
+    await userEvent.click(screen.getByRole("button", { name: "bir.docx dosyasını kaldır" }));
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(kaydetDugmesi()).toHaveTextContent("Seçili 1 soruyu havuza ekle");
+    await yukle(f);
+    expect(await screen.findAllByRole("region")).toHaveLength(2);
+    expect(oku.wordDosyasiniOku).toHaveBeenCalledTimes(3);
+  });
+
+  it("üst şeritteki dosya simgesine tıklayınca yalnız o dosyaya odaklanır, Tümünü göster geri açar", async () => {
+    ciz();
+    await yukle(dosya("bir.docx"), dosya("iki.docx"));
+    const serit = await screen.findByTestId("dosya-seridi");
+    await userEvent.click(within(serit).getByRole("button", { name: /iki\.docx/, pressed: false }));
+    const odakli = screen.getAllByRole("region");
+    expect(odakli).toHaveLength(1);
+    expect(within(odakli[0]).getByRole("heading")).toHaveTextContent(/iki\.docx/);
+    await userEvent.click(within(serit).getByRole("button", { name: "Tümünü göster" }));
+    expect(screen.getAllByRole("region")).toHaveLength(2);
+  });
 });

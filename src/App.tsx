@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
+import {
+  ArsivSimgesi,
+  AyarSimgesi,
+  HavuzSimgesi,
+  MarkaSimgesi,
+  OnaySimgesi,
+  SinavSimgesi,
+  UyariSimgesi,
+} from "./bilesenler/Simgeler";
+import Ayarlar from "./ekranlar/Ayarlar";
 import Havuz from "./ekranlar/Havuz";
 import SinavHazirla from "./ekranlar/SinavHazirla";
 import Sinavlarim from "./ekranlar/Sinavlarim";
-import Ayarlar from "./ekranlar/Ayarlar";
 import { yedekDurumu } from "./lib/depo";
 import { yedekHatirlatmasiGerekir } from "./lib/yedek-hatirlat";
 
 const SEKMELER = ["Soru Havuzu", "Sınav Hazırla", "Sınavlarım", "Ayarlar"] as const;
+const SEKME_SIMGELERI = [HavuzSimgesi, SinavSimgesi, ArsivSimgesi, AyarSimgesi] as const;
 const AYARLAR = 3;
 /** Geri yüklemeden sonraki ilk açılışta gösterilecek güvenlik yedeği yolu. */
 const GERI_YUKLEME_ANAHTARI = "hizlitest-geri-yuklendi";
@@ -54,37 +64,82 @@ export default function App({ yenidenYukle = () => window.location.reload() }: O
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="flex items-center gap-6 border-b border-slate-200 bg-white px-6">
-        <h1 className="py-3 text-lg font-semibold text-teal-800">HIZLITEST</h1>
-        <nav className="flex" role="tablist">
-          {SEKMELER.map((ad, i) => (
-            <button
-              key={ad}
-              role="tab"
-              aria-selected={secili === i}
-              onClick={() => sec(i)}
-              className={`border-b-2 px-4 py-3 text-sm ${secili === i ? "border-teal-700 font-medium text-teal-800" : "border-transparent text-slate-600 hover:text-slate-900"}`}
-            >
-              {ad}
-            </button>
-          ))}
-        </nav>
+    <div className="min-h-screen bg-[#f6f8fa] text-slate-900">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
+          <div className="flex items-center gap-2.5 py-3">
+            <MarkaSimgesi className="h-7 w-7 shrink-0" />
+            <h1 className="text-lg font-bold tracking-tight text-slate-900">HIZLITEST</h1>
+          </div>
+          <nav className="flex flex-wrap items-center gap-1" role="tablist">
+            {SEKMELER.map((ad, i) => {
+              const Simge = SEKME_SIMGELERI[i];
+              const etkin = secili === i;
+              return (
+                <button
+                  key={ad}
+                  role="tab"
+                  aria-selected={etkin}
+                  onClick={() => sec(i)}
+                  className={`flex items-center gap-2 border-b-2 px-3.5 py-3.5 text-sm transition ${
+                    etkin
+                      ? "border-teal-700 bg-teal-50/50 font-semibold text-teal-800"
+                      : "border-transparent font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Simge className="h-4 w-4 shrink-0" />
+                  <span>{ad}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </header>
+
       {hatirlat && (
-        <div role="status" className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm">
-          <span>Soru havuzunuzun yedeği 14 günden eski ya da hiç alınmamış. Bilgisayar bozulursa sorular kaybolabilir.</span>
-          <button type="button" onClick={() => { setHatirlat(false); sec(AYARLAR); }} className="rounded bg-amber-700 px-3 py-1 text-white">Şimdi yedekle</button>
-          <button type="button" onClick={() => setHatirlat(false)} className="rounded border px-3 py-1">Sonra</button>
+        <div className="mx-auto max-w-6xl px-6 pt-4">
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-2xs"
+          >
+            <div className="flex items-center gap-2.5">
+              <UyariSimgesi className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>Soru havuzunuzun yedeği 14 günden eski ya da hiç alınmamış. Bilgisayar bozulursa sorular kaybolabilir.</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setHatirlat(false);
+                  sec(AYARLAR);
+                }}
+                className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-amber-800"
+              >
+                Şimdi yedekle
+              </button>
+              <button
+                type="button"
+                onClick={() => setHatirlat(false)}
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 transition hover:bg-amber-100/60"
+              >
+                Sonra
+              </button>
+            </div>
+          </div>
         </div>
       )}
+
       {geriYuklenen && (
-        <p className="border-b border-teal-200 bg-teal-50 px-6 py-2 text-sm text-teal-900">
-          Yedek geri yüklendi. Önceki verilerinizin otomatik yedeği: {geriYuklenen}
-        </p>
+        <div className="mx-auto max-w-6xl px-6 pt-4">
+          <p className="flex items-center gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900 shadow-2xs">
+            <OnaySimgesi className="h-4 w-4 shrink-0 text-teal-700" />
+            <span>Yedek geri yüklendi. Önceki verilerinizin otomatik yedeği: {geriYuklenen}</span>
+          </p>
+        </div>
       )}
+
       {SEKMELER.map((ad, i) => (
-        <main key={ad} className="p-6" hidden={secili !== i}>
+        <main key={ad} className="mx-auto max-w-6xl px-6 py-6" hidden={secili !== i}>
           {ekran(i)}
         </main>
       ))}
