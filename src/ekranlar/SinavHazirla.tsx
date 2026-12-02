@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HataSimgesi, IndirSimgesi, OnaySimgesi } from "../bilesenler/Simgeler";
 import { ayarGetir, dersListele, konuListele, sinavKaydet, soruListele } from "../lib/depo";
-import { evrakPdfleriniKaydet } from "../lib/evrak";
+import { evrakPaketiKaydet } from "../lib/evrak";
 import { guvenliHtml } from "../lib/guvenli-html";
 import { hataMetni, kullanimEtiketi } from "../lib/metinler";
 import { YetersizSoruHatasi, rastgeleDoldur } from "../lib/rastgele-doldur";
@@ -131,7 +131,7 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
       await sinavKaydet(girdi);
       setKaydedilen(girdi);
       setKayitSayaci((n) => n + 1);
-      await pdfleriYaz(girdi);
+      await paketiYaz(girdi);
     } catch (e) {
       setHata(hataMetni(e));
     } finally {
@@ -139,21 +139,21 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
     }
   }
 
-  /** Kaydedilmiş sınavın PDF'lerini yazar; hata sınav kaydını etkilemez. */
-  async function pdfleriYaz(girdi: SinavGirdi) {
+  /** Kaydedilmiş sınavın ZIP paketini yazar; hata sınav kaydını etkilemez. */
+  async function paketiYaz(girdi: SinavGirdi) {
     setHata(null);
     setBilgi(null);
     setCalisiyor(true);
     try {
-      const sonuc = await evrakPdfleriniKaydet(girdi, dersAd);
+      const sonuc = await evrakPaketiKaydet(girdi, dersAd);
       setBilgi(
         sonuc === "tamam"
-          ? "Sınav kaydedildi, kitapçıklar ve cevap anahtarı PDF olarak kaydedildi."
-          : "Sınav kaydedildi. PDF kaydı yarıda bırakıldı; aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.",
+          ? "Sınav kaydedildi; PDF ve Word kitapçıklar ile TXT cevap anahtarları ZIP olarak kaydedildi."
+          : "Sınav kaydedildi. ZIP kaydı iptal edildi; aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.",
       );
     } catch (e) {
       setHata(
-        `Sınav kaydedildi; PDF yazılamadı: ${hataMetni(e)}. Aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.`,
+        `Sınav kaydedildi; ZIP yazılamadı: ${hataMetni(e)}. Aşağıdan ya da Sınavlarım sekmesinden tekrar kaydedebilirsiniz.`,
       );
     } finally {
       setCalisiyor(false);
@@ -300,11 +300,11 @@ export default function SinavHazirla({ yenile = 0 }: Ozellikler) {
             <button
               type="button"
               disabled={calisiyor}
-              onClick={() => void pdfleriYaz(kaydedilen)}
+              onClick={() => void paketiYaz(kaydedilen)}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 transition hover:bg-slate-50 disabled:opacity-40"
             >
               <IndirSimgesi className="h-4 w-4" />
-              <span>PDF'leri tekrar kaydet</span>
+              <span>ZIP paketini tekrar kaydet</span>
             </button>
             <button
               type="button"

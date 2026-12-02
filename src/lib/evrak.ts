@@ -1,17 +1,53 @@
-// Kayıtlı (ya da yeni kaydedilmiş) bir sınavın kitapçıklarını ve cevap anahtarını PDF olarak kaydettirir.
+// Sınav çıktısı: tüm PDF ve Word kitapçıklar ile TXT cevap anahtarlarını tek ZIP paketinde toplar.
 // Karıştırma burada yapılmaz: kitapçıklar sınav kaydındaki haliyle basılır.
-import { cevapAnahtariHtml, kitapcikHtml } from "./kitapcik-html";
+import { save } from "@tauri-apps/plugin-dialog";
+import JSZip from "jszip";
+import {
+  cevapAnahtariHarflerTxt,
+  cevapAnahtariNormalTxt,
+  kitapcikHarfAnahtariTxt,
+} from "./cevap-anahtari-txt";
+import { dosyaYaz, htmlPdfBaytlari } from "./depo";
 import { guvenliDosyaAdi } from "./dosya-adi";
-import { pdfOlarakKaydet } from "./pdf";
+import { kitapcikDocx } from "./kitapcik-docx";
+import { kitapcikHtml } from "./kitapcik-html";
 import type { SinavGirdi } from "./tipler";
 
-/** Kullanıcı bir kaydet diyaloğunu kapatırsa kalanlar sorulmaz ve "iptal" döner. */
-export async function evrakPdfleriniKaydet(girdi: SinavGirdi, dersAd: string): Promise<"tamam" | "iptal"> {
+export type PdfBaytUreteci = (html: string) => Promise<Uint8Array>;
+
+/** PDF kitapçıklar, Word (.docx) kitapçıklar ve TXT cevap anahtarlarını tek ZIP arşivinde derler. */
+export async function sinavPaketiZipOlustur(
+  girdi: SinavGirdi,
+  dersAd: string,
+  pdfUret: PdfBaytUreteci = htmlPdfBaytlari,
+): Promise<Uint8Array> {
   const temel = `${dersAd} ${girdi.kapak.sinavAdi}`;
+  const zip = new JSZip();
+
   for (const k of girdi.kitapciklar) {
-    const yol = await pdfOlarakKaydet(kitapcikHtml(girdi, dersAd, k), guvenliDosyaAdi(temel, `Kitapçık ${k.harf}`));
-    if (yol === null) return "iptal";
+    const dosyaTemeli = guvenliDosyaAdi(temel, `Kitapçık ${k.harf}`);
+    const html = kitapcikHtml(girdi, dersAd, k);
+    const [pdfBayt, docxBayt] = await Promise.all([pdfUret(html), kitapcikDocx(girdi, dersAd, k)]);
+    zip.file(`PDF/${dosyaTemeli}.pdf`, pdfBayt);
+    zip.file(`Word/${dosyaTemeli}.docx`, docxBayt);
+    zip.file(`Cevap Anahtarı/Kitapçık ${k.harf} - Sadece Harfler.txt`, kitapcikHarfAnahtariTxt(k));
   }
-  const yol = await pdfOlarakKaydet(cevapAnahtariHtml(girdi, dersAd, girdi.kitapciklar), guvenliDosyaAdi(temel, "Cevap Anahtarı"));
-  return yol === null ? "iptal" : "tamam";
+
+  zip.file("Cevap Anahtarı/Cevap Anahtarı.txt", cevapAnahtariNormalTxt(girdi, dersAd, girdi.kitapciklar));
+  zip.file("Cevap Anahtarı/Cevap Anahtarı (Sadece Harfler).txt", cevapAnahtariHarflerTxt(girdi.kitapciklar));
+
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
+
+/** Tek kaydet diyaloğuyla tüm sınav paketini ZIP olarak diske yazar; iptalde "iptal" döner. */
+export async function evrakPaketiKaydet(girdi: SinavGirdi, dersAd: string): Promise<"tamam" | "iptal"> {
+  const temel = `${dersAd} ${girdi.kapak.sinavAdi}`;
+  const hedef = await save({
+    defaultPath: `${guvenliDosyaAdi(temel)}.zip`,
+    filters: [{ name: "ZIP arşivi", extensions: ["zip"] }],
+  });
+  if (!hedef) return "iptal";
+  const zipBayt = await sinavPaketiZipOlustur(girdi, dersAd);
+  await dosyaYaz(hedef, zipBayt);
+  return "tamam";
 }

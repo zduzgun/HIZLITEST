@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { HataSimgesi, IndirSimgesi, OnaySimgesi, SinavSimgesi } from "../bilesenler/Simgeler";
 import { sinavGetir, sinavListele } from "../lib/depo";
-import { evrakPdfleriniKaydet } from "../lib/evrak";
+import { evrakPaketiKaydet } from "../lib/evrak";
 import { hataMetni } from "../lib/metinler";
 import type { SinavOzet } from "../lib/tipler";
 
@@ -20,8 +20,8 @@ export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: n
     setIleti(null);
     try {
       const kayit = await sinavGetir(id);
-      const sonuc = await evrakPdfleriniKaydet(kayit, kayit.dersAd);
-      setIleti({ id, metin: sonuc === "tamam" ? "PDF'ler kaydedildi." : "PDF kaydı yarıda bırakıldı." });
+      const sonuc = await evrakPaketiKaydet(kayit, kayit.dersAd);
+      setIleti({ id, metin: sonuc === "tamam" ? "ZIP paketi kaydedildi." : "ZIP kaydı iptal edildi." });
     } catch (e) {
       setHata(hataMetni(e));
     }
@@ -80,7 +80,7 @@ export default function Sinavlarim({ yenile = 0 }: { aktif?: boolean; yenile?: n
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-50"
           >
             <IndirSimgesi className="h-4 w-4" />
-            <span>PDF'leri yeniden üret</span>
+            <span>ZIP olarak yeniden indir</span>
           </button>
         </article>
       ))}

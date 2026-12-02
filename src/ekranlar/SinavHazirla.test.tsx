@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,10 +10,12 @@ const depo = vi.hoisted(() => ({
   soruListele: vi.fn(),
   ayarGetir: vi.fn(),
   sinavKaydet: vi.fn(),
+  htmlPdfBaytlari: vi.fn(),
+  dosyaYaz: vi.fn(),
 }));
 vi.mock("../lib/depo", () => depo);
-const pdf = vi.hoisted(() => ({ pdfOlarakKaydet: vi.fn() }));
-vi.mock("../lib/pdf", () => pdf);
+const diyalog = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@tauri-apps/plugin-dialog", () => diyalog);
 
 import SinavHazirla from "./SinavHazirla";
 
@@ -37,13 +40,15 @@ beforeEach(() => {
   depo.soruListele.mockImplementation(async (_d: number, n?: number) => (n === 4 ? dortlu : besli));
   depo.ayarGetir.mockResolvedValue(kapak);
   depo.sinavKaydet.mockResolvedValue(77);
-  pdf.pdfOlarakKaydet.mockResolvedValue("C:\\x.pdf");
+  depo.htmlPdfBaytlari.mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
+  depo.dosyaYaz.mockResolvedValue(undefined);
+  diyalog.save.mockResolvedValue("C:\\Sinav.zip");
 });
 
 afterEach(() => {
   cleanup();
   Object.values(depo).forEach((f) => f.mockReset());
-  pdf.pdfOlarakKaydet.mockReset();
+  diyalog.save.mockReset();
 });
 
 const secimKutulari = () => screen.getAllByRole("checkbox", { name: /^Seç: / });
@@ -98,23 +103,23 @@ describe("SinavHazirla", () => {
     await userEvent.click(screen.getByRole("button", { name: "Kitapçıkları oluştur" }));
   }
 
-  it("PDF yazılamazsa sınavın kaydedildiğini söyler ve ikinci kayda izin vermez", async () => {
-    pdf.pdfOlarakKaydet.mockResolvedValueOnce("C:\\a.pdf").mockRejectedValueOnce(new Error("Dosya açık"));
+  it("ZIP yazılamazsa sınavın kaydedildiğini söyler ve ikinci kayda izin vermez", async () => {
+    depo.htmlPdfBaytlari.mockResolvedValueOnce(new Uint8Array([37, 80])).mockRejectedValueOnce(new Error("Dosya açık"));
     await hazirlaVeOlustur();
     const ileti = await screen.findByRole("alert");
     expect(ileti).toHaveTextContent("Sınav kaydedildi");
-    expect(ileti).toHaveTextContent("PDF yazılamadı: Dosya açık");
+    expect(ileti).toHaveTextContent("ZIP yazılamadı: Dosya açık");
     expect(screen.getByRole("button", { name: "Kitapçıkları oluştur" })).toBeDisabled();
     expect(depo.sinavKaydet).toHaveBeenCalledTimes(1);
   });
 
-  it("kayıttan sonra PDF'ler aynı sınavdan yeniden kaydedilebilir", async () => {
-    pdf.pdfOlarakKaydet.mockResolvedValueOnce(null);
+  it("kayıttan sonra ZIP paketi aynı sınavdan yeniden kaydedilebilir", async () => {
+    diyalog.save.mockResolvedValueOnce(null);
     await hazirlaVeOlustur();
-    await screen.findByText(/yarıda bırakıldı/);
-    pdf.pdfOlarakKaydet.mockResolvedValue("C:\\x.pdf");
-    await userEvent.click(screen.getByRole("button", { name: "PDF'leri tekrar kaydet" }));
-    await screen.findByText(/PDF olarak kaydedildi/);
+    await screen.findByText(/ZIP kaydı iptal edildi/);
+    diyalog.save.mockResolvedValue("C:\\Sinav.zip");
+    await userEvent.click(screen.getByRole("button", { name: "ZIP paketini tekrar kaydet" }));
+    await screen.findByText(/ZIP olarak kaydedildi/);
     expect(depo.sinavKaydet).toHaveBeenCalledTimes(1);
   });
 
@@ -158,7 +163,7 @@ describe("SinavHazirla", () => {
     expect((secimKutulari()[0] as HTMLInputElement).checked).toBe(true);
   });
 
-  it("oluşturunca sınav kaydedilir ve her kitapçık + anahtar PDF olarak istenir", async () => {
+  it("oluşturunca sınav kaydedilir; PDF, Word ve TXT dosyaları tek ZIP olarak yazılır", async () => {
     render(<SinavHazirla />);
     await screen.findByText("Soru 1");
     for (const k of secimKutulari().slice(0, 3)) await userEvent.click(k);
@@ -174,9 +179,18 @@ describe("SinavHazirla", () => {
     expect(girdi.sikSayisi).toBe(5);
     expect(girdi.kapak.sinavAdi).toBe("Ara Sınav");
 
-    expect(await screen.findByText(/Sınav kaydedildi/)).toBeInTheDocument();
-    const adlar = pdf.pdfOlarakKaydet.mock.calls.map((c) => c[1]);
-    expect(adlar).toEqual(["Anatomi Ara Sınav Kitapçık A", "Anatomi Ara Sınav Kitapçık B", "Anatomi Ara Sınav Cevap Anahtarı"]);
-    expect(pdf.pdfOlarakKaydet.mock.calls[1][0]).toContain("KİTAPÇIK TÜRÜ: B");
+    expect(await screen.findByText(/ZIP olarak kaydedildi/)).toBeInTheDocument();
+    expect(depo.htmlPdfBaytlari).toHaveBeenCalledTimes(2);
+    expect(depo.htmlPdfBaytlari.mock.calls[1][0]).toContain("KİTAPÇIK TÜRÜ: B");
+
+    expect(depo.dosyaYaz).toHaveBeenCalledTimes(1);
+    const zip = await JSZip.loadAsync(depo.dosyaYaz.mock.calls[0][1] as Uint8Array);
+    const adlar = Object.keys(zip.files).filter((a) => !zip.files[a].dir);
+    expect(adlar).toContain("PDF/Anatomi Ara Sınav Kitapçık A.pdf");
+    expect(adlar).toContain("Word/Anatomi Ara Sınav Kitapçık B.docx");
+    expect(adlar).toContain("Cevap Anahtarı/Cevap Anahtarı.txt");
+    expect(adlar).toContain("Cevap Anahtarı/Cevap Anahtarı (Sadece Harfler).txt");
+    expect(adlar).toContain("Cevap Anahtarı/Kitapçık A - Sadece Harfler.txt");
+    expect(adlar.some((a) => /Cevap Anahtarı.*\.pdf$/i.test(a))).toBe(false);
   });
 });
