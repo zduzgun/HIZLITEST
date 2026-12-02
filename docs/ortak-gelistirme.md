@@ -3,6 +3,15 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-02: Tek ZIP sınav paketi ve çift ayraçlı etiket desteği (dal iyilestirme/aktarim-ve-arayuz)
+- Yapan: Antigravity (agy).
+- Kapsam:
+  - Ayrıştırıcıya `1.)`, `1-)`, `A.)`, `A-)` çift ayraç desteği eklendi (TDD). Commit `743eb8e`.
+  - Rust tarafına `html_pdf_baytlari` ve `dosya_yaz` komutları (`src-tauri/src/pdf.rs`, `komutlar.rs`, `lib.rs`) ile `depo.ts` istemci işlevleri eklendi. Commit `6c35ccb`.
+  - Saf TypeScript Word kitapçık üreteci (`src/lib/kitapcik-docx.ts`), TXT cevap anahtarı üreteçleri (`src/lib/cevap-anahtari-txt.ts`) ve tek kaydet penceresiyle çalışan ZIP paketi (`src/lib/evrak.ts`, `SinavHazirla`, `Sinavlarim`) eklendi (cevap anahtarı PDF'i yok; `PDF/`, `Word/` ve `Cevap Anahtarı/` klasörlerinde normal + sadece harfler + kitapçık başına sadece harfler TXT). Commit `9517c9b`.
+- Test sonuçları: Vitest 36 dosya / 362 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 58 test yeşil.
+- Durum: tamamlandı (`iyilestirme/aktarim-ve-arayuz` dalında, birleştirilmedi).
+
 ## 2026-12-02: Ayrıştırıcı iyileştirmeleri ve arayüz yenilemesi (dal iyilestirme/aktarim-ve-arayuz)
 - Yapan: Antigravity (agy).
 - Kapsam:
