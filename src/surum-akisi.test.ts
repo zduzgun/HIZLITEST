@@ -46,5 +46,25 @@ describe("SignPath ve açık kaynak belgeleri", () => {
     expect(yml).toContain("signpath/github-action-submit-signing-request@v3");
     expect(yml).toContain("Get-AuthenticodeSignature");
     expect(yml).toContain("steps.imza.outputs.aktif == 'true'");
+    expect(yml).toContain("msix-paket.ps1");
+    expect(yml).toContain("MSIX_PACKAGE_NAME");
+  });
+
+  it("Microsoft Store MSIX bildirimi ve rehberi tüm zorunlu alanlara sahiptir", () => {
+    const manifest = oku("msix/AppxManifest.xml");
+    expect(manifest).toContain('EntryPoint="Windows.FullTrustApplication"');
+    expect(manifest).toContain('<rescap:Capability Name="runFullTrust" />');
+    expect(manifest.indexOf("<Applications>")).toBeLessThan(manifest.indexOf("<Capabilities>"));
+
+    const logolar = ["StoreLogo.png", "Square44x44Logo.png", "Square71x71Logo.png", "Square150x150Logo.png"];
+    for (const logo of logolar) {
+      expect(manifest).toContain(`Assets\\${logo}`);
+      expect(readFileSync(`${process.cwd()}/src-tauri/icons/${logo}`).byteLength).toBeGreaterThan(0);
+    }
+
+    const store = oku("docs/MICROSOFT-STORE.md");
+    expect(store).toContain("storedeveloper.microsoft.com");
+    expect(store).toContain("runFullTrust");
+    expect(store).toContain("msix-paket.ps1");
   });
 });

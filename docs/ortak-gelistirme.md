@@ -8,10 +8,11 @@ Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üs
 - Kapsam:
   - MIT lisansı eklendi (`LICENSE`, `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`).
   - SignPath Foundation zorunlu politika ve dokümantasyon dosyaları eklendi (`CODE_SIGNING_POLICY.md`, `SECURITY.md`, `.signpath/artifact-configuration.xml`, `docs/SIGNPATH-BASVURU.md`), `README.md` Türkçe + İngilizce özet ve SignPath atfıyla güncellendi.
-  - `.github/workflows/surum.yml` iki aşamalı paketleme ve SignPath imzalama (`hizlitest.exe` + NSIS kurulum `.exe`) ile güncellendi; SignPath gizli anahtarları tanımlanana kadar imzasız sürüm üretmeye devam eder.
-  - Sözleşme testleri eklendi (`src/surum-akisi.test.ts`).
-- Test sonuçları: Vitest 37 dosya / 372 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 59 test yeşil, `npm run tauri bundle -- --bundles nsis --no-binary-patching` doğrulandı.
-- Durum: tamamlandı (`imzalama/signpath-hazirlik` dalında, birleştirilmedi; depo görünürlüğü ve SignPath başvurusu kullanıcı onayında).
+  - Microsoft Store için MSIX bildirim şablonu (`msix/AppxManifest.xml`), paketleme betiği (`scripts/msix-paket.ps1`) ve yayınlama kılavuzu (`docs/MICROSOFT-STORE.md`) eklendi.
+  - `.github/workflows/surum.yml` iki aşamalı paketleme + SignPath imzalama ve isteğe bağlı MSIX üretimi ile güncellendi.
+  - Sözleşme testleri eklendi (`src/surum-akisi.test.ts`, `src/paket-betigi.test.ts`).
+- Test sonuçları: Vitest 37 dosya / 374 test yeşil (`npx tsc --noEmit` ve `npm run build` hatasız), Cargo 59 test yeşil, `MakeAppx` ile yerel `.msix` üretimi doğrulandı.
+- Durum: tamamlandı (`imzalama/signpath-hazirlik` dalında, birleştirilmedi; depo görünürlüğü ve SignPath/Store adımları kullanıcı onayında).
 
 ## 2026-12-02: v0.2.0 sürüm hazırlığı ve main birleştirme (kullanıcı onayıyla)
 - Yapan: Antigravity (agy).

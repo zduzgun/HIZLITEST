@@ -19,3 +19,5 @@ Free code signing provided by [SignPath.io](https://signpath.io), certificate by
 - [SECURITY.md](SECURITY.md)
 - [LICENSE](LICENSE)
 - [docs/KURULUM.md](docs/KURULUM.md)
+- [docs/SIGNPATH-BASVURU.md](docs/SIGNPATH-BASVURU.md)
+- [docs/MICROSOFT-STORE.md](docs/MICROSOFT-STORE.md)

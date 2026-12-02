@@ -160,3 +160,21 @@ jobs:
           $zip = Get-ChildItem dist-paket/*.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (-not $kurulum -or -not $zip) { throw "Kurulum dosyası ya da zip bulunamadı." }
           gh release create "${{ github.ref_name }}" $kurulum.FullName $zip.FullName --title "HIZLITEST ${{ github.ref_name }}" --notes-file docs/KURULUM.md
+
+      - name: Microsoft Store MSIX paketi
+        if: vars.MSIX_PACKAGE_NAME != '' && vars.MSIX_PUBLISHER != ''
+        shell: pwsh
+        run: |
+          ./scripts/msix-paket.ps1 `
+            -Surum ("${{ github.ref_name }}".TrimStart("v")) `
+            -PaketAdi "${{ vars.MSIX_PACKAGE_NAME }}" `
+            -Yayimci "${{ vars.MSIX_PUBLISHER }}" `
+            -YayimciGorunenAd "${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'Zekeriya Düzgün' }}"
+
+      - name: Microsoft Store MSIX artifact yükle
+        if: vars.MSIX_PACKAGE_NAME != '' && vars.MSIX_PUBLISHER != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-microsoft-store
+          path: dist-paket/*.msix
+          retention-days: 30
