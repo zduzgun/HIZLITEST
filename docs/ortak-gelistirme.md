@@ -3,6 +3,13 @@
 Claude Code, Codex ve Antigravity (agy) bu depoda birlikte çalışır. Kurallar: `AGENTS.md`.
 Her iş için bir satır açılır; bitince sonuç yazılır. En yeni iş en üstte.
 
+## 2026-12-02: v0.2.0 sürüm hazırlığı ve main birleştirme (kullanıcı onayıyla)
+- Yapan: Antigravity (agy).
+- Kapsam:
+  - Sürüm numarası `0.2.0` olarak güncellendi (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`), `docs/KURULUM.md` sürüm notlarıyla güncellendi.
+  - Kullanıcı onayıyla `iyilestirme/aktarim-ve-arayuz` dalı `main` ile birleştirilip `v0.2.0` etiketiyle yayınlandı.
+- Durum: hazırlanıyor.
+
 ## 2026-12-02: Havuzda Toplu sil ve eğik çizgi (1/, a/) ayrıştırıcı desteği (dal iyilestirme/aktarim-ve-arayuz)
 - Yapan: Antigravity (agy).
 - Kapsam:

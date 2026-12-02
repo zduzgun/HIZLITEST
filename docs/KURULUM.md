@@ -1,6 +1,13 @@
 # HIZLITEST kurulum ve kullanım notları
 
-HIZLITEST, kendi dersiniz için çoktan seçmeli sınav hazırlamanızı sağlar: soruları yazar ya da Word dosyalarından aktarırsınız, havuzda biriktirirsiniz, soru ve şık sırası karıştırılmış A-E kitapçıklarını ve cevap anahtarını PDF olarak alırsınız. İnternet ve hesap gerekmez; bütün veriler kendi bilgisayarınızda kalır.
+HIZLITEST, kendi dersiniz için çoktan seçmeli sınav hazırlamanızı sağlar: soruları yazar ya da Word dosyalarından aktarırsınız, havuzda biriktirirsiniz, soru ve şık sırası karıştırılmış A-E kitapçıklarını (PDF ve Word) ve TXT cevap anahtarlarını tek bir ZIP paketinde alırsınız. İnternet ve hesap gerekmez; bütün veriler kendi bilgisayarınızda kalır.
+
+## v0.2.0 yenilikleri
+
+- **Tek ZIP sınav paketi:** Kitapçıklar (`PDF/` ve Word `.docx` olarak `Word/` klasöründe) ve `Cevap Anahtarı/` klasöründeki TXT cevap anahtarları (normal, sadece harfler ve kitapçık başına sadece harfler) tek seferde ZIP olarak kaydedilir.
+- **Geliştirilmiş Word soru ayrıştırıcı:** Belge sonu sıra cevap anahtarı (`aabca`, `a-c-b-d`), boşluk doldurma ve numarasız sorular, çift ayraçlı etiketler (`1.)`, `A-)`) ile eğik çizgili/en-tireli etiketler (`1/`, `a/`, `–`) algılanır.
+- **Yenilenen arayüz:** Word aktarma ekranında üstte dosya simgeleri şeridi ve yenilenen ekran düzeni.
+- **Havuzda Toplu sil:** Üst araç çubuğundaki **Toplu sil** düğmesiyle soruları tek tek veya tümünü seçip tek onayla silebilirsiniz; kayıtlı sınavlar etkilenmez.
 
 ## İki seçenek
 
